@@ -224,7 +224,7 @@ async function load(){
   $("load").innerHTML = `<div class="card sum">
     <div class="ring" style="--p:${pv ? 0 : pct}"><b>${pv ? v.tasks.length : pct + "%"}</b></div>
     <div><div class="big">${pv ? `${v.tasks.length} tasks` : `${doneN} of ${v.tasks.length} done`}</div>
-    <div class="s">${hm(v.total_min)} of work · ${v.hours} h available</div>
+    <div class="s">${hm(v.total_min)} of work · ${v.hours} h ${v.cap && v.cap.learned ? "(your real daily average)" : "available"}${!pv && v.cap ? ` · studied ${hm(v.cap.today)} so far` : ""}</div>
     ${over > 20 ? `<div class="warn">⚠ ${hm(over)} over · do it in order, the rest moves to tomorrow</div>` : ""}</div></div>`;
 
   // do this now
@@ -234,7 +234,7 @@ async function load(){
      ${n.detail ? `<div class="d">${esc(n.detail)}</div>` : ""}
      <div class="chips">${n.count != null ? `<span class="chip">${n.count} cards</span>` : ""}<span class="chip">~${hm(n.mins)}</span></div>
      ${n.total ? bar(100 * (n.total - n.count) / n.total) : ""}</div>`
-     : `<div class="now g-body"><div class="lbl">ALL DONE 🎉</div><div class="t">Today is finished.</div><div class="d">Send the log line and sleep at 3:00.</div></div>`;
+     : `<div class="now g-body"><div class="lbl">ALL DONE 🎉</div><div class="t">Today is finished.</div><div class="d">Gym if it's a gym day, then sleep by 2:00.</div></div>`;
 
   // groups
   let html = "", g = null;
@@ -288,8 +288,21 @@ function weekView(v){
    ${block("g-bb", "B&amp;B VIDEOS", vd, w.videos.length, w.videos.map(x => row(x.done, x.name, x.day)).join(""))}
    ${block("g-miss", "MISSED · MADE UP", md, w.missed.length, w.missed.length ? w.missed.map(m => row(m.done, m.name, m.day)).join("") : `<div class="dd">Nothing missed 👌</div>`)}
    ${block("g-rev", "BIOCHEM", 0, 0, `<div class="dd">${esc(w.biochem)}</div><div class="dd ${v.week.ok ? "ok" : "bad"}" style="margin-top:4px;font-weight:700">${esc(v.week.text)}</div>`)}
-   ${block("g-body", "GYM", w.gym_done, w.gym_goal, "")}`;
+   ${block("g-body", "GYM", w.gym_done, w.gym_goal, "")}
+   ${v.cap ? studyChart(v.cap) : ""}`;
   foot(v);
+}
+function studyChart(c){
+  const all = c.hist.concat([{day: "today", min: c.today}]);
+  const mx = Math.max(60, ...all.map(h => h.min));
+  const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  return `<div class="grp g-rev">YOUR REAL STUDY TIME<span class="gn">${c.learned ? "avg " + c.learned + " h" : (3 - c.days) + " more days to learn it"}</span></div>
+   <div class="card g-rev"><div style="display:flex;align-items:flex-end;gap:6px;height:110px">
+   ${all.map(h => `<div style="flex:1;text-align:center;font-size:11px;color:var(--mut)">
+     <div style="font-weight:800;color:var(--tx)">${h.min ? (h.min/60).toFixed(1) : ""}</div>
+     <div style="height:${Math.round(80 * h.min / mx)}px;background:var(--gc);border-radius:6px 6px 2px 2px;opacity:${h.day === "today" ? 1 : h.tracked ? .75 : .3}"></div>
+     <div>${h.day === "today" ? "Today" : days[new Date(h.day + "T12:00").getDay()]}</div></div>`).join("")}</div>
+   <div class="dd" style="margin-top:8px">Anki time + First Aid/videos you ticked (faded bars: Anki only, before tracking started). Once 3 days are tracked, each day is sized to your typical day, not an ideal one.</div></div>`;
 }
 paint(); load(); setInterval(load, 60000);
 </script>
