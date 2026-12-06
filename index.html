@@ -279,7 +279,7 @@ function weekView(v){
   const row = (ok, l, r) => `<div class="goal ${ok ? "ok" : ""}"><span>${ok ? "✓" : "○"} ${esc(l)}</span><span class="min">${esc(r)}</span></div>`;
   const td = w.topics.filter(t => t.done).length, vd = w.videos.filter(x => x.done).length;
   const md = w.missed.filter(m => m.done).length;
-  const block = (cls, title, done, tot, inner) => `<div class="grp ${cls}">${title}<span class="gn">${done}/${tot}</span></div>
+  const block = (cls, title, done, tot, inner) => `<div class="grp ${cls}">${title}${tot ? `<span class="gn">${done}/${tot}</span>` : ""}</div>
     <div class="card ${cls}">${tot ? bar(100 * done / tot) : ""}<div style="margin-top:6px">${inner}</div></div>`;
   $("list").innerHTML = `
    <div class="card"><div class="h">Week ${dshort(w.from)} – ${dshort(w.to)}</div>
