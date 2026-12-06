@@ -104,6 +104,7 @@ const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","
 const dshort = s => { const [y, m, d] = s.split("-"); return `${+d} ${MON[+m - 1]}`; };
 const gcls = g => /^Leftovers/.test(g) ? "g-left" : /^Reviews/.test(g) ? "g-rev" : /^New topic/.test(g) ? "g-new" :
   /^B&B/.test(g) ? "g-bb" : /^Catch-up/.test(g) ? "g-miss" : /^Body/.test(g) ? "g-body" : "g-end";
+const nofa = s => (s || "").replace(/\s*\(FA [^)]*\)/g, "");
 const bar = (pct, cls = "") => `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>`;
 
 document.querySelectorAll(".who button").forEach(b => {
@@ -241,7 +242,7 @@ async function load(){
     if (t.group !== g){
       g = t.group;
       const gt = v.tasks.filter(x => x.group === g);
-      html += `<div class="grp ${gcls(g)}">${esc(g).toUpperCase()}${pv ? "" : `<span class="gn">${gt.filter(x => x.done).length}/${gt.length}</span>`}</div>`;
+      html += `<div class="grp ${gcls(g)}">${esc(nofa(g)).toUpperCase()}${pv ? "" : `<span class="gn">${gt.filter(x => x.done).length}/${gt.length}</span>`}</div>`;
     }
     const prog = !pv && t.total && t.count != null && !t.done
       ? `<div class="pr">${bar(100 * (t.total - t.count) / t.total)}<span>${t.total - t.count}/${t.total}</span></div>` : "";
@@ -283,7 +284,7 @@ function weekView(v){
   $("list").innerHTML = `
    <div class="card"><div class="h">Week ${dshort(w.from)} – ${dshort(w.to)}</div>
      <div class="dd">Every topic and video below · biochem at 0 by Saturday · gym ${w.gym_goal}×</div></div>
-   ${block("g-new", "CARDIO TOPICS", td, w.topics.length, w.topics.map(t => row(t.done, t.name, t.day)).join(""))}
+   ${block("g-new", "CARDIO TOPICS", td, w.topics.length, w.topics.map(t => row(t.done, nofa(t.name), t.day)).join(""))}
    ${block("g-bb", "B&amp;B VIDEOS", vd, w.videos.length, w.videos.map(x => row(x.done, x.name, x.day)).join(""))}
    ${block("g-miss", "MISSED · MADE UP", md, w.missed.length, w.missed.length ? w.missed.map(m => row(m.done, m.name, m.day)).join("") : `<div class="dd">Nothing missed 👌</div>`)}
    ${block("g-rev", "BIOCHEM", 0, 0, `<div class="dd">${esc(w.biochem)}</div><div class="dd ${v.week.ok ? "ok" : "bad"}" style="margin-top:4px;font-weight:700">${esc(v.week.text)}</div>`)}
