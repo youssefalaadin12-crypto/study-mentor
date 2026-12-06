@@ -227,6 +227,12 @@ async function load(){
     <div class="s">${hm(v.total_min)} of work · ${v.hours} h ${v.cap && v.cap.learned ? "(your real daily average)" : "available"}${!pv && v.cap ? ` · studied ${hm(v.cap.today)} so far` : ""}</div>
     ${over > 20 ? `<div class="warn">⚠ ${hm(over)} over · do it in order, the rest moves to tomorrow</div>` : ""}</div></div>`;
 
+  // last night's check-in (written at ~2 am by the scheduled check-in)
+  const ci = v.checkin && v.checkin.profiles && v.checkin.profiles[P];
+  const ciAge = v.checkin ? (new Date(v.day) - new Date(v.checkin.date)) / 864e5 : 9;
+  const ciHtml = (!pv && ci && ciAge >= 0 && ciAge <= 1) ? `<div class="card g-rev"><div class="h" style="color:var(--gc)">🌙 Check-in · ${dshort(v.checkin.date)}</div>
+    <div class="tt">${esc(ci.verdict)}</div>
+    <div class="dd">Studied ${hm(ci.studied_min || 0)} of ${ci.planned_h} h${ci.left && ci.left.length ? " · moved to today: " + esc(ci.left.join(", ")) : ""}</div></div>` : "";
   // do this now
   const n = open[0];
   if (pv) $("now").innerHTML = `<div class="pv">Preview · the real list builds itself that morning</div>`;
@@ -255,6 +261,7 @@ async function load(){
       ${pv || t.done ? "" : `<button class="x" title="Couldn't do it" onclick='skip(${JSON.stringify(t.id)}, ${JSON.stringify(t.title)}, ${!t.skipped}, this)'>✗</button>`}</div></div>`;
   }
   $("list").innerHTML = html;
+  if (ciHtml) $("load").insertAdjacentHTML("afterbegin", ciHtml);
   if (pv) { foot(v); return; }
 
   // road to exam
