@@ -254,7 +254,10 @@ async function load(){
       <div class="line"><b>🌙 Yesterday</b><span class="chip" style="color:var(--gc)">${behind ? "Behind ⚠" : "On track ✓"}</span></div>
       <div class="pr">${bar(sp)}<span>${hm(ci.studied_min || 0)} / ${ci.planned_h} h</span></div>
       ${nl ? `<div class="dd" style="margin-top:6px">${nl} unfinished, already in today's list</div>` : ""}
-      ${tip ? `<div class="dd" style="color:var(--gc);font-weight:700">${esc(tip)}</div>` : ""}</div>`;
+      ${tip ? `<div class="dd" style="color:var(--gc);font-weight:700">${esc(tip)}</div>` : ""}
+      ${ci.proof ? `<div class="dd" style="margin-top:6px;font-weight:700;color:var(${ci.proof.issues && ci.proof.issues.length ? "--amb" : "--grn"})">${ci.proof.issues && ci.proof.issues.length
+          ? "⚠ Night check found " + ci.proof.issues.length + " issue" + (ci.proof.issues.length > 1 ? "s" : "") + ": " + ci.proof.issues.map(esc).join(" · ")
+          : "✓ Night check: today's and tomorrow's tasks verified against Anki"}${ci.proof.fixed && ci.proof.fixed.length ? " · fixed: " + ci.proof.fixed.map(esc).join(" · ") : ""}</div>` : ""}</div>`;
   }
   // do this now
   const n = open[0];
