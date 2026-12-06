@@ -219,11 +219,25 @@ async function load(){
   // summary
   const open = v.tasks.filter(t => !t.done);
   const doneN = v.tasks.length - open.length;
-  const pct = Math.round(100 * doneN / v.tasks.length);
+  // ring = share of today's WORK done (6 Dec 2026): every card reviewed moves it, not only whole ticked tasks.
+  // Each task weighs its minutes; deck tasks count cards done today x minutes per card.
+  let wMin = 0, dMin = 0;
+  for (const t of v.tasks){
+    if (t.skipped) continue;
+    if (t.total && t.done_n != null){
+      const per = t.count > 0 && t.mins ? t.mins / t.count : ((v.pace && v.pace.review) || 20) / 60;
+      const full = per * t.total;
+      wMin += full; dMin += t.done ? full : per * t.done_n;
+    } else {
+      const m = t.mins || 2;
+      wMin += m; if (t.done) dMin += m;
+    }
+  }
+  const pct = wMin ? Math.min(100, Math.round(100 * dMin / wMin)) : 0;
   const over = v.total_min - v.hours * 60;
   $("load").innerHTML = `<div class="card sum">
     <div class="ring" style="--p:${pv ? 0 : pct}"><b>${pv ? v.tasks.length : pct + "%"}</b></div>
-    <div><div class="big">${pv ? `${v.tasks.length} tasks` : `${doneN} of ${v.tasks.length} done`}</div>
+    <div><div class="big">${pv ? `${v.tasks.length} tasks` : `${doneN} of ${v.tasks.length} tasks done`}</div>
     <div class="s">${hm(v.total_min)} of work · ${v.hours} h ${v.cap && v.cap.learned ? "(your real daily average)" : "available"}${!pv && v.cap ? ` · studied ${hm(v.cap.today)} so far` : ""}</div>
     ${over > 20 ? `<div class="warn">⚠ ${hm(over)} over · do it in order, the rest moves to tomorrow</div>` : ""}</div></div>`;
 
