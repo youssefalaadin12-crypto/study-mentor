@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#16161a">
+<title>Today · Study mentor</title>
+<style>
+/* Youssef: obsidian + dark red */
+body[data-theme="Youssef"]{--bg:#0a0909;--card:#151213;--line:#2a1f21;--tx:#f1e9ea;--mut:#9c8b8e;--a1:#7a0f1d;--a2:#c0192f;--acc:#e0485c;
+ --nowbg:linear-gradient(135deg,#2a0b10,#160809);--nowbd:#5c1420;--nowtx:#f3d6da;--chip:#211a1b;--tabon:#2a0d12;
+ --okbg:#0f1d17;--okbd:#1d4a36;--badbg:#260c10;--badbd:#5c1420;--pvbg:#1a1214;--pvbd:#3a2226;--pvtx:#e6cfd2;--ckbd:#4a3a3c;--grn:#2fbf7f;--red:#e0485c;--amb:#f2b33d;--blu:#d9737f;--btntx:#fff}
+/* Pookie: pink */
+body[data-theme="Pookie"]{--bg:#fff0f6;--card:#ffffff;--line:#f7cfe1;--tx:#4a1832;--mut:#a35f80;--a1:#ff4fa3;--a2:#ff9ccc;--acc:#e8338c;
+ --nowbg:linear-gradient(135deg,#ffd3e8,#ffe6f2);--nowbd:#ff9ccc;--nowtx:#5a1d3c;--chip:#ffe3ef;--tabon:#ffd3e8;
+ --okbg:#eafaf1;--okbd:#9fdcbc;--badbg:#ffe4ea;--badbd:#f5a3b5;--pvbg:#fff6fa;--pvbd:#f7cfe1;--pvtx:#7a3558;--ckbd:#e8a9c6;--grn:#22a565;--red:#e0245e;--amb:#c77d00;--blu:#d0479b;--btntx:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;padding:14px 14px 40px;max-width:760px;margin:auto;transition:background .2s}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.who{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.who button{border:0;background:none;color:var(--mut);font-weight:700;padding:7px 16px;border-radius:999px;font-size:14px}
+.who button.on{background:linear-gradient(120deg,var(--a1),var(--a2));color:var(--btntx)}
+.banner{margin:12px 0 0;padding:9px 14px;border-radius:12px;background:linear-gradient(120deg,var(--a1),var(--a2));color:#fff;font-weight:800;letter-spacing:.02em}
+h1{font-size:22px;margin:10px 0 2px}
+.sub{color:var(--mut);font-size:13px}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:var(--chip);color:var(--mut)}
+.bar{height:8px;background:var(--chip);border-radius:9px;overflow:hidden;margin:8px 0 2px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--a1),var(--a2))}
+.now{margin:14px 0;padding:16px;border-radius:16px;background:var(--nowbg);border:1px solid var(--nowbd)}
+.now .lbl{color:var(--acc);font-weight:800;font-size:12px;letter-spacing:.04em}
+.now .t{font-size:19px;font-weight:800;margin:4px 0}
+.now .d{color:var(--nowtx)}
+.grp{margin:18px 0 6px;font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.04em}
+.task{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin:7px 0}
+.task.done{opacity:.45}
+.task.done .tt{text-decoration:line-through}
+.ck{flex:0 0 28px;height:28px;border-radius:9px;border:2px solid var(--ckbd);background:none;color:#fff;font-weight:900;font-size:16px;cursor:pointer}
+.x{width:28px;height:28px;margin-top:6px;border-radius:9px;border:2px solid var(--ckbd);background:none;color:var(--red);font-weight:900;font-size:14px;cursor:pointer}
+.task.skip{border-color:var(--badbd);background:var(--badbg)}
+.task.skip .x{background:var(--red);border-color:var(--red);color:#fff}
+.skipnote{color:var(--red);font-size:12px;font-weight:700}
+.task.done .ck{background:var(--grn);border-color:var(--grn)}
+.tt{font-weight:700}
+.dd{color:var(--mut);font-size:13.5px;margin-top:2px}
+.meta{margin-left:auto;text-align:right;white-space:nowrap}
+.cnt{font-weight:800;font-size:17px}
+.min{color:var(--mut);font-size:12px}
+.auto{color:var(--blu);font-size:11px;font-weight:700}
+.box{border-radius:14px;padding:12px 14px;margin:10px 0;border:1px solid var(--line);background:var(--card)}
+.box.ok{border-color:var(--okbd);background:var(--okbg)}
+.box.bad{border-color:var(--badbd);background:var(--badbg)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td{padding:5px 2px;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;color:var(--mut)}
+.err{background:var(--badbg);border:1px solid var(--badbd);border-radius:12px;padding:12px;margin:12px 0}
+.tabs{display:flex;gap:6px;margin:12px 0 4px;overflow-x:auto}
+.tabs button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--mut);font-weight:700;padding:8px 10px;border-radius:11px;font-size:13.5px;white-space:nowrap}
+.tabs button.on{color:var(--tx);border-color:var(--acc);background:var(--tabon)}
+.pv{background:var(--pvbg);border:1px solid var(--pvbd);border-radius:12px;padding:10px 12px;margin:10px 0;color:var(--pvtx);font-size:13.5px}
+.goal{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.goal.ok{color:var(--grn)}
+.foot{color:var(--mut);font-size:12px;margin-top:18px}
+</style>
+</head>
+<body data-theme="Youssef">
+<div class="top">
+  <div class="who"><button data-p="Youssef">Youssef</button><button data-p="Pookie">Pookie</button></div>
+  <span class="pill" id="exam">…</span>
+</div>
+<div class="banner" id="banner"></div>
+<h1 id="day">Loading…</h1>
+<div class="sub" id="college"></div>
+<div class="tabs"><button data-d="0">Today</button><button data-d="1">Tomorrow</button><button data-d="2">Day after</button><button data-d="w">Week goals</button></div>
+<div id="err"></div>
+<div id="load"></div>
+<div id="now"></div>
+<div id="list"></div>
+<div id="week"></div>
+<div id="prog"></div>
+<div class="foot" id="foot"></div>
+
+<script>
+let P = localStorage.getItem("mentor_profile") || "Youssef";
+let D = "0";
+const $ = id => document.getElementById(id);
+const esc = s => (s ?? "").toString().replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const hm = m => m >= 60 ? `${Math.floor(m/60)} h ${m%60 ? (m%60)+" min" : ""}` : `${m} min`;
+
+document.querySelectorAll(".who button").forEach(b => {
+  b.onclick = () => { P = b.dataset.p; localStorage.setItem("mentor_profile", P); paint(); load(); };
+});
+function paint(){
+  document.body.dataset.theme = P;
+  document.querySelector('meta[name="theme-color"]').content = P === "Pookie" ? "#fff0f6" : "#0a0909";
+  $("banner").textContent = P === "Pookie" ? "🌸 Pookie's day" : "Youssef's day";
+  document.querySelectorAll(".who button").forEach(b => b.classList.toggle("on", b.dataset.p === P));
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.d === D));
+}
+document.querySelectorAll(".tabs button").forEach(b => { b.onclick = () => { D = b.dataset.d; paint(); load(); }; });
+
+
+// ---------- online copy (GitHub Pages): read data.json, save taps to events.json
+const ONLINE = !/^(localhost|127\.|192\.168\.|10\.|\[)/.test(location.hostname) && location.protocol === "https:";
+const REPO = ONLINE ? location.hostname.split(".")[0] + "/" + (location.pathname.split("/")[1] || "study-mentor") : "";
+const b64d = x => decodeURIComponent(escape(atob(x.replace(/\s/g, ""))));
+const b64e = x => btoa(unescape(encodeURIComponent(x)));
+const myEvents = () => JSON.parse(localStorage.getItem("mentor_events") || "[]");
+function token(ask){
+  let t = localStorage.getItem("gh_token");
+  if (!t && ask){ t = (prompt("Paste your GitHub token once (it stays on this device only):") || "").trim(); if (t) localStorage.setItem("gh_token", t); }
+  return t;
+}
+async function ghFile(path){
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?t=${Date.now()}`, {cache:"no-store",
+    headers: {Authorization: "Bearer " + token(false), Accept: "application/vnd.github+json"}});
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error("GitHub " + r.status);
+  return r.json();
+}
+async function flushEvents(){
+  const pend = myEvents().filter(e => !e.sent);
+  if (!pend.length || !token(false)) return;
+  const cur = await ghFile("events.json");
+  let list = cur ? JSON.parse(b64d(cur.content)) : [];
+  const have = new Set(list.map(e => e.eid));
+  list = list.concat(pend.filter(e => !have.has(e.eid)).map(({sent, ...e}) => e)).slice(-3000);
+  const body = {message: "Taps from phone", content: b64e(JSON.stringify(list))};
+  if (cur) body.sha = cur.sha;
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/events.json`, {method: "PUT",
+    headers: {Authorization: "Bearer " + token(false), Accept: "application/vnd.github+json"}, body: JSON.stringify(body)});
+  if (!r.ok) throw new Error("GitHub " + r.status);
+  const sentIds = new Set(pend.map(e => e.eid));
+  localStorage.setItem("mentor_events", JSON.stringify(myEvents().map(e => sentIds.has(e.eid) ? {...e, sent: true} : e).slice(-500)));
+}
+async function onlineEvent(ev){
+  token(true);
+  ev.eid = Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+  ev.ts = Date.now();
+  localStorage.setItem("mentor_events", JSON.stringify(myEvents().concat([ev])));
+  try { await flushEvents(); } catch(e) { /* stays queued; retried on next load */ }
+}
+async function onlineView(){
+  let txt;
+  if (token(false)){
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/data.json?t=${Date.now()}`, {cache:"no-store",
+      headers: {Authorization: "Bearer " + token(false), Accept: "application/vnd.github.raw+json"}});
+    txt = await r.text();
+  } else {
+    txt = await (await fetch("data.json?t=" + Date.now(), {cache:"no-store"})).text();
+  }
+  const data = JSON.parse(txt);
+  const pv = data.profiles && data.profiles[P];
+  if (!pv) return {profile: P, error: `No list for ${P} yet. Her profile has to be opened in Anki on the PC once.`};
+  const v = JSON.parse(JSON.stringify(pv[D === "w" ? "0" : D]));
+  // show taps made on this device that the PC hasn't picked up yet
+  const gen = new Date(data.generated.replace(" ", "T")).getTime();
+  for (const e of myEvents()){
+    if (e.p !== P || e.date !== v.day || e.ts < gen) continue;
+    const t = (v.tasks || []).find(x => x.id === e.id);
+    if (!t) continue;
+    if (e.type === "skip") t.skipped = e.on; else { t.done = e.done; if (e.done) t.skipped = false; }
+  }
+  v.onlineGen = data.generated;
+  try { await flushEvents(); } catch(e) {}
+  v.pending = myEvents().filter(e => !e.sent).length;
+  return v;
+}
+
+let CUR = null;
+async function skip(id, title, on, btn){
+  const row = btn && btn.closest(".task");
+  if (row) row.classList.toggle("skip", on);
+  if (ONLINE) await onlineEvent({type:"skip", p:P, date:CUR && CUR.day, id, title, on});
+  else await fetch("/api/skip", {method:"POST", body: JSON.stringify({p:P, id, title, skip:on})});
+  load();
+}
+async function tick(id, done, btn){
+  // mark it instantly, then save in the background
+  const row = btn && btn.closest(".task");
+  if (row){ row.classList.toggle("done", done); btn.textContent = done ? "✓" : ""; }
+  if (ONLINE) await onlineEvent({type:"tick", p:P, date:CUR && CUR.day, id, done});
+  else await fetch("/api/tick", {method:"POST", body: JSON.stringify({p:P, id, done})});
+  load();
+}
+
+async function load(){
+  let v;
+  try { v = ONLINE ? await onlineView() : await (await fetch("/api/state?p=" + encodeURIComponent(P) + "&d=" + (D === "w" ? 0 : D))).json(); }
+  catch(e){ $("err").innerHTML = `<div class="err">${ONLINE ? "Can't load the online list (no internet?)." : "Can't reach the mentor on the PC. Is the PC on and the mentor running?"}</div>`; return; }
+  CUR = v;
+  $("err").innerHTML = v.error ? `<div class="err">${esc(v.error)}</div>` : "";
+  if (!v.tasks) return;
+  ["load","now","list","week","prog"].forEach(id => $(id).innerHTML = "");
+  if (D === "w") return weekView(v);
+  const pv = !!v.preview;
+  $("day").textContent = v.weekday;
+  $("college").textContent = "College: " + v.college;
+  $("exam").textContent = `${v.progress.days_left} days to the IM exam`;
+
+  const open = v.tasks.filter(t => !t.done);
+  const doneN = v.tasks.length - open.length;
+  const pct = Math.round(100 * doneN / v.tasks.length);
+  const over = v.total_min - v.hours * 60;
+  $("load").innerHTML = `<div class="box">${pv ? `<b>${v.tasks.length} tasks</b>` : `<b>${doneN} of ${v.tasks.length} done</b>`} · about <b>${hm(v.total_min)}</b> of work left · today has ~${v.hours} h of study time
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    ${over > 20 ? `<div class="dd" style="color:var(--amb)">That's ${hm(over)} more than today's time. Do it in order: what doesn't fit moves to tomorrow's first block.</div>` : ""}</div>`;
+
+  const n = open[0];
+  if (pv) $("now").innerHTML = `<div class="pv"><b>Preview of ${esc(v.weekday)}.</b> Assumes today's list gets finished. Review numbers are what FSRS has already scheduled; cards you learn today get added as you go. The real list builds itself that morning.</div>`;
+  else $("now").innerHTML = n ? `<div class="now"><div class="lbl">DO THIS NOW</div><div class="t">${esc(n.title)}</div>
+     <div class="d">${esc(n.detail)}</div><div class="dd" style="margin-top:6px">${n.count != null ? n.count + " cards · " : ""}about ${hm(n.mins)}</div></div>`
+     : `<div class="now"><div class="lbl">ALL DONE</div><div class="t">Everything for today is finished.</div><div class="d">Send me your log line and sleep at 3:00.</div></div>`;
+
+  let html = "", g = null;
+  for (const t of v.tasks){
+    if (t.group !== g){ g = t.group; html += `<div class="grp">${esc(g).toUpperCase()}</div>`; }
+    html += `<div class="task ${t.done ? "done" : ""} ${t.skipped ? "skip" : ""}">
+      ${pv ? `<span class="ck" style="opacity:.3"></span>` : `<button class="ck" onclick='tick(${JSON.stringify(t.id)}, ${!t.done}, this)'>${t.done ? "✓" : ""}</button>`}
+      <div><div class="tt">${esc(t.title)}</div>${t.detail ? `<div class="dd">${esc(t.detail)}</div>` : ""}
+      ${t.auto ? `<div class="auto">ticks itself from your Anki numbers</div>` : ""}
+      ${t.skipped ? `<div class="skipnote">Couldn't do it today: it moves to the catch-up list from tomorrow</div>` : ""}</div>
+      <div class="meta">${t.count != null ? `<div class="cnt">${t.count}</div>` : ""}${t.mins ? `<div class="min">~${hm(t.mins)}</div>` : ""}
+      ${pv || t.done ? "" : `<button class="x" title="Couldn't do it today" onclick='skip(${JSON.stringify(t.id)}, ${JSON.stringify(t.title)}, ${!t.skipped}, this)'>✗</button>`}</div></div>`;
+  }
+  $("list").innerHTML = html;
+  if (pv) { foot(v); return; }
+
+  $("week").innerHTML = `<div class="box ${v.week.ok ? "ok" : "bad"}"><b>This week</b><div class="dd">${esc(v.week.text)}</div></div>`;
+
+  const pr = v.progress;
+  const rw = pr.revision_weeks;
+  $("prog").innerHTML = `<div class="box"><b>Road to ${pr.exam}</b>
+    <div class="dd">Cardio topics finished: ${pr.cardio_done} of ${pr.cardio_total}</div>
+    <div class="bar"><i style="width:${Math.round(100*pr.cardio_done/pr.cardio_total)}%"></i></div>
+    <table>${pr.systems.map(s => `<tr><td>${s.name}</td><td>done by ~${s.end}</td></tr>`).join("")}
+    <tr><td><b>Left for revision + MCQs</b></td><td style="color:${rw < 3 ? "var(--amb)" : "var(--grn)"}"><b>${rw} weeks</b></td></tr></table>
+    ${rw < 3 ? `<div class="dd" style="color:var(--amb)">Under 3 weeks of revision at this pace. Claude will tell you what to cut.</div>` : ""}</div>`;
+
+  foot(v);
+}
+function foot(v){
+  if (ONLINE){
+    $("foot").innerHTML = `Online copy. Last update from the PC: ${esc(v.onlineGen)}. If the PC is off, numbers are as of then; your ✓/✗ taps are saved online and reach the PC the next time it's on${v.pending ? ` (${v.pending} waiting to upload)` : ""}.`;
+    return;
+  }
+  $("foot").innerHTML = `Numbers from ${esc(P)}'s Anki at ${esc(v.snap_time)}${v.live ? " (live, refreshes every minute)" : " — open " + esc(P) + "'s profile on the PC and sync to update"}.
+    Your measured speed: ${v.pace.review} s per review, ${v.pace.new} s per new card (last 7 days). Read-only: this never changes Anki or FSRS.${v.online ? `<br>Online copy: ${esc(v.online.msg)}${v.online.t ? " at " + esc(v.online.t) : ""}.` : ""}`;
+}
+function weekView(v){
+  const w = v.week_goals;
+  const row = (ok, l, r) => `<div class="goal ${ok ? "ok" : ""}"><span>${ok ? "✓ " : "○ "}${esc(l)}</span><span class="min">${esc(r)}</span></div>`;
+  const td = w.topics.filter(t => t.done).length, vd = w.videos.filter(x => x.done).length;
+  $("list").innerHTML = `
+   <div class="box"><b>Goal for ${w.from} → ${w.to}</b>
+     <div class="dd">Finish every topic and video below, keep biochem at 0 by Saturday, gym ${w.gym_goal}×.</div></div>
+   <div class="grp">CARDIO TOPICS · ${td} OF ${w.topics.length}</div><div class="box">${w.topics.map(t => row(t.done, t.name, t.day)).join("")}</div>
+   <div class="grp">B&amp;B VIDEOS + CARDS · ${vd} OF ${w.videos.length}</div><div class="box">${w.videos.map(x => row(x.done, x.name, x.day)).join("")}</div>
+   <div class="grp">MISSED THIS WEEK · ${w.missed.filter(m => m.done).length} OF ${w.missed.length} MADE UP</div>
+   <div class="box">${w.missed.length ? w.missed.map(m => row(m.done, m.name, m.day + (m.done ? " · made up" : " · in catch-up"))).join("") : `<div class="dd">Nothing missed so far.</div>`}
+   <div class="dd" style="margin-top:6px">Missed Anki cards never get lost: unfinished topic decks show up as leftovers, and FSRS keeps every due card due until you do it.</div></div>
+   <div class="grp">BIOCHEM</div><div class="box"><div class="dd">${esc(w.biochem)}</div></div>
+   <div class="grp">GYM · ${w.gym_done} OF ${w.gym_goal}</div><div class="box"><div class="bar"><i style="width:${Math.min(100, Math.round(100*w.gym_done/w.gym_goal))}%"></i></div></div>`;
+  $("week").innerHTML = `<div class="box ${v.week.ok ? "ok" : "bad"}"><b>Biochem balance</b><div class="dd">${esc(v.week.text)}</div></div>`;
+  foot(v);
+}
+paint(); load(); setInterval(load, 60000);
+</script>
+</body>
+</html>
