@@ -249,15 +249,18 @@ async function load(){
     const behind = /^\s*behind/i.test(ci.verdict || "");
     const tip = behind ? ((ci.verdict.match(/[^.]+\.?\s*$/) || [""])[0]).trim() : "";
     const sp = ci.planned_h ? Math.round(100 * (ci.studied_min || 0) / (ci.planned_h * 60)) : 0;
-    const nl = (ci.left || []).filter(x => !/log line/i.test(x)).length;
+    const carry = (v.tasks || []).filter(t => /leftovers|catch-up/i.test(t.group || ""));
+    const carryOpen = carry.filter(t => !t.done && !t.skipped);
+    const cleared = carry.length > 0 && carryOpen.length === 0;
     ciHtml = `<div class="card ${behind ? "g-left" : "g-body"}">
-      <div class="line"><b>🌙 Yesterday</b><span class="chip" style="color:var(--gc)">${behind ? "Behind ⚠" : "On track ✓"}</span></div>
+      <div class="line"><b>🌙 Yesterday</b><span class="chip" style="color:var(--gc)">${cleared ? "Caught up ✓" : behind ? "Behind ⚠" : "On track ✓"}</span></div>
       <div class="pr">${bar(sp)}<span>${hm(ci.studied_min || 0)} / ${ci.planned_h} h</span></div>
-      ${nl ? `<div class="dd" style="margin-top:6px">${nl} unfinished, already in today's list</div>` : ""}
-      ${tip ? `<div class="dd" style="color:var(--gc);font-weight:700">${esc(tip)}</div>` : ""}
+      ${carryOpen.length ? `<div class="dd" style="margin-top:6px">Still open from yesterday: ${carryOpen.map(t => esc(t.title) + (t.count ? " (" + t.count + ")" : "")).join(" · ")}</div>`
+        : carry.length ? `<div class="dd" style="margin-top:6px;color:var(--grn);font-weight:700">✓ Yesterday's leftovers are done</div>` : ""}
+      ${tip && !cleared ? `<div class="dd" style="color:var(--gc);font-weight:700">${esc(tip)}</div>` : ""}
       ${ci.moved && ci.moved.length ? `<div class="dd" style="margin-top:6px;font-weight:700">↻ Moved from yesterday: ${ci.moved.map(esc).join(" · ")}</div>` : ""}
       ${ci.proof ? `<div class="dd" style="margin-top:6px;font-weight:700;color:var(${ci.proof.issues && ci.proof.issues.length ? "--amb" : "--grn"})">${ci.proof.issues && ci.proof.issues.length
-          ? "⚠ Night check found " + ci.proof.issues.length + " issue" + (ci.proof.issues.length > 1 ? "s" : "") + ": " + ci.proof.issues.map(esc).join(" · ")
+          ? "🛠 For Claude, not you: " + ci.proof.issues.map(esc).join(" · ")
           : "✓ Night check: today's and tomorrow's tasks verified against Anki"}${ci.proof.fixed && ci.proof.fixed.length ? " · fixed: " + ci.proof.fixed.map(esc).join(" · ") : ""}</div>` : ""}</div>`;
   }
   // do this now
