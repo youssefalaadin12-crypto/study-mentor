@@ -248,7 +248,11 @@ async function load(){
   let ciHtml = "";
   if (!pv && ci && ciAge === 1){
     const behind = /^\s*behind/i.test(ci.verdict || "");
-    const tip = behind ? ((ci.verdict.match(/[^.]+\.?\s*$/) || [""])[0]).trim() : "";
+    let tip = behind ? ((ci.verdict.match(/[^.]+\.?\s*$/) || [""])[0]).trim() : "";
+    // night note shorthand -> plain words
+    if (/^cut:/i.test(tip)) tip = "If today runs short: " + tip.replace(/^cut:\s*/i, "")
+      .replace(/catch-up block first/i, "leave the catch-up tasks first")
+      .replace(/then one B&B to Sat/i, "then push one B&B video to Saturday");
     const sp = ci.planned_h ? Math.round(100 * (ci.studied_min || 0) / (ci.planned_h * 60)) : 0;
     const carry = (v.tasks || []).filter(t => /leftovers|catch-up/i.test(t.group || ""));
     const carryOpen = carry.filter(t => !t.done && !t.skipped);
