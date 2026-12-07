@@ -238,6 +238,7 @@ async function load(){
   $("load").innerHTML = `<div class="card sum">
     <div class="ring" style="--p:${pv ? 0 : pct}"><b>${pv ? v.tasks.length : pct + "%"}</b></div>
     <div><div class="big">${pv ? `${v.tasks.length} tasks` : `${doneN} of ${v.tasks.length} tasks done`}</div>
+    ${pv ? "" : `<div class="s">The ring is ${pct}% of today's work, counted card by card</div>`}
     <div class="s">${hm(v.total_min)} of work · ${v.hours} h ${v.cap && v.cap.learned ? "(your real daily average)" : "available"}${!pv && v.cap ? ` · studied ${hm(v.cap.today)} so far` : ""}</div>
     ${over > 20 ? `<div class="warn">⚠ ${hm(over)} over · do it in order, the rest moves to tomorrow</div>` : ""}</div></div>`;
 
@@ -252,9 +253,11 @@ async function load(){
     const carry = (v.tasks || []).filter(t => /leftovers|catch-up/i.test(t.group || ""));
     const carryOpen = carry.filter(t => !t.done && !t.skipped);
     const cleared = carry.length > 0 && carryOpen.length === 0;
+    if (ci.proof) ci.proof.issues = (ci.proof.issues || []).filter(x => !/profile not open/i.test(x));
     ciHtml = `<div class="card ${behind ? "g-left" : "g-body"}">
-      <div class="line"><b>🌙 Yesterday</b><span class="chip" style="color:var(--gc)">${cleared ? "Caught up ✓" : behind ? "Behind ⚠" : "On track ✓"}</span></div>
-      <div class="pr">${bar(sp)}<span>${hm(ci.studied_min || 0)} / ${ci.planned_h} h</span></div>
+      <div class="line"><b>🌙 Yesterday</b><span class="chip" style="color:var(${cleared ? "--grn" : behind ? "--amb" : "--grn"})">${cleared ? "Leftovers done ✓" : behind ? "Behind ⚠" : "On track ✓"}</span></div>
+      <div class="dd" style="margin-top:6px">Study time yesterday: ${hm(ci.studied_min || 0)} of ${ci.planned_h} h planned (${sp}%)</div>
+      <div class="pr">${bar(sp)}<span>${sp}%</span></div>
       ${carryOpen.length ? `<div class="dd" style="margin-top:6px">Still open from yesterday: ${carryOpen.map(t => esc(t.title) + (t.count ? " (" + t.count + ")" : "")).join(" · ")}</div>`
         : carry.length ? `<div class="dd" style="margin-top:6px;color:var(--grn);font-weight:700">✓ Yesterday's leftovers are done</div>` : ""}
       ${tip && !cleared ? `<div class="dd" style="color:var(--gc);font-weight:700">${esc(tip)}</div>` : ""}
@@ -287,7 +290,7 @@ async function load(){
       <div class="body"><div class="tt">${esc(t.title)}${t.auto && !pv ? `<span class="auto">⟳ AUTO</span>` : ""}</div>
       ${t.detail ? `<div class="dd">${esc(t.detail)}</div>` : ""}${prog}
       ${t.skipped ? `<div class="skipnote">↷ Moved to catch-up</div>` : ""}</div>
-      <div class="meta">${t.count != null ? `<div class="cnt">${t.count}</div>` : ""}${t.mins ? `<div class="min">~${hm(t.mins)}</div>` : ""}
+      <div class="meta">${t.count != null && !t.done ? `<div class="cnt">${t.count}</div>` : ""}${t.mins && !t.done ? `<div class="min">~${hm(t.mins)}</div>` : ""}
       ${pv || t.done ? "" : `<button class="x" title="Couldn't do it" onclick='skip(${JSON.stringify(t.id)}, ${JSON.stringify(t.title)}, ${!t.skipped}, this)'>✗</button>`}</div></div>`;
   }
   $("list").innerHTML = html;
