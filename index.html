@@ -308,7 +308,7 @@ async function load(){
     ${pr.systems.map((s, i) => `<div class="line"><span><b>${s.name}</b>${i === 0 ? ` · ${pr.cardio_done}/${pr.cardio_total} topics` : ""}</span><span class="min">done ~${dshort(s.end)}</span></div>
       ${bar(i === 0 ? cp : 0)}`).join("")}
     <div class="line" style="margin-top:12px"><b>Revision + MCQs</b><b class="${rw < 3 ? "bad" : "ok"}">${rw} weeks${rw < 3 ? " ⚠" : " ✓"}</b></div>
-    <div class="line" style="margin-top:6px"><span class="min">Biochem</span><span class="${v.week.ok ? "ok" : "bad"}" style="font-size:12.5px;font-weight:700;text-align:right">${esc(v.week.text)}</span></div></div>`;
+    <div class="line" style="margin-top:6px"><span class="min">Biochem</span><span class="${v.week.ok ? "ok" : "bad"}" style="font-size:12.5px;font-weight:700;text-align:right">${esc(v.week.text)}</span></div></div>` + tkAlerts(v);
   foot(v);
 }
 function foot(v){
@@ -333,8 +333,24 @@ function weekView(v){
    ${block("g-miss", "MISSED · MADE UP", md, w.missed.length, w.missed.length ? w.missed.map(m => row(m.done, m.name, m.day)).join("") : `<div class="dd">Nothing missed 👌</div>`)}
    ${block("g-rev", "BIOCHEM", 0, 0, `<div class="dd">${esc(w.biochem)}</div><div class="dd ${v.week.ok ? "ok" : "bad"}" style="margin-top:4px;font-weight:700">${esc(v.week.text)}</div>`)}
    ${block("g-body", "GYM", w.gym_done, w.gym_goal, "")}
-   ${v.cap ? studyChart(v.cap) : ""}`;
+   ${v.cap ? studyChart(v.cap) : ""}
+   ${deckCard(v)}${tkAlerts(v)}`;
   foot(v);
+}
+// toolkit feed (tools/feed_mentor.py): per-deck numbers for both profiles + alerts
+function tkAlerts(v){
+  const t = v.toolkit; if (!t || !t.alerts || !t.alerts.length) return "";
+  return `<div class="card"><div class="h">Heads-up</div>${t.alerts.map(a => `<div class="dd ${a.level === "bad" ? "bad" : ""}" style="margin-top:4px">⚠ ${esc(a.text)}</div>`).join("")}</div>`;
+}
+function deckCard(v){
+  const t = v.toolkit; if (!t || !t.decks || !t.decks.length) return "";
+  const src = t.shown_live ? "Anki's own numbers, live" : (t.shown_time ? "Anki's numbers from " + t.shown_time.slice(5) : "counted from the collection file");
+  return `<div class="grp g-rev">ANKI BY DECK<span class="gn">last review ${esc((t.last_review || "").slice(5))}</span></div>
+   <div class="card g-rev">
+   <div class="line"><span class="min">Deck</span><span class="min">New · Learn · Due &nbsp;|&nbsp; all due · done today</span></div>
+   ${t.decks.map(d => `<div class="line"><span>${esc(d.deck.replace("5th year::Internal medicine", "College IM").replace("::", " › "))}</span>
+     <span class="min">${d.shown ? `${d.shown.new} · ${d.shown.learn} · <b>${d.shown.due}</b> &nbsp;|&nbsp; ` : ""}${d.due} · ${d.reviews_today}</span></div>`).join("")}
+   <div class="dd" style="margin-top:8px">${src}. "All due" counts every due card, not capped by your daily limits. Numbers from ${esc((t.generated || "").slice(11))}.</div></div>`;
 }
 function studyChart(c){
   const all = c.hist.concat([{day: "today", min: c.today}]);
