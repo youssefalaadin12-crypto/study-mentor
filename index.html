@@ -247,28 +247,30 @@ async function load(){
   const ciAge = v.checkin ? Math.round((new Date(v.day) - new Date(v.checkin.date)) / 864e5) : 9;
   let ciHtml = "";
   if (!pv && ci && ciAge === 1){
-    const behind = /^\s*behind/i.test(ci.verdict || "");
-    let tip = behind ? ((ci.verdict.match(/[^.]+\.?\s*$/) || [""])[0]).trim() : "";
+    // 10 Dec 2026 (user): measure yesterday against his REAL daily average (learned capacity), not the ideal plan
+    const tgtH = v.cap && v.cap.learned ? v.cap.learned : ci.planned_h;
+    const real = !!(v.cap && v.cap.learned);
+    const sp0 = tgtH ? Math.round(100 * (ci.studied_min || 0) / (tgtH * 60)) : 0;
+    const behind = real ? sp0 < 85 : /^\s*behind/i.test(ci.verdict || "");
+    let tip = behind && !real ? ((ci.verdict.match(/[^.]+\.?\s*$/) || [""])[0]).trim() : "";
     // night note shorthand -> plain words
     if (/^cut:/i.test(tip)) tip = "If today runs short: " + tip.replace(/^cut:\s*/i, "")
       .replace(/catch-up block first/i, "leave the catch-up tasks first")
       .replace(/then one B&B to Sat/i, "then push one B&B video to Saturday");
-    const sp = ci.planned_h ? Math.round(100 * (ci.studied_min || 0) / (ci.planned_h * 60)) : 0;
+    const sp = sp0;
     const carry = (v.tasks || []).filter(t => /leftovers|catch-up/i.test(t.group || ""));
     const carryOpen = carry.filter(t => !t.done && !t.skipped);
     const cleared = carry.length > 0 && carryOpen.length === 0;
     if (ci.proof) ci.proof.issues = (ci.proof.issues || []).filter(x => !/profile not open/i.test(x));
     ciHtml = `<div class="card ${behind ? "g-left" : "g-body"}">
       <div class="line"><b>🌙 Yesterday</b><span class="chip" style="color:var(${cleared ? "--grn" : behind ? "--amb" : "--grn"})">${cleared ? "Leftovers done ✓" : behind ? "Behind ⚠" : "On track ✓"}</span></div>
-      <div class="dd" style="margin-top:6px">Study time yesterday: ${hm(ci.studied_min || 0)} of ${ci.planned_h} h planned (${sp}%)</div>
+      <div class="dd" style="margin-top:6px">Study time yesterday: ${hm(ci.studied_min || 0)} of ${real ? "your usual " + tgtH + " h" : tgtH + " h planned"} (${sp}%)</div>
       <div class="pr">${bar(sp)}<span>${sp}%</span></div>
       ${carryOpen.length ? `<div class="dd" style="margin-top:6px">Still open from yesterday: ${carryOpen.map(t => esc(t.title) + (t.count ? " (" + t.count + ")" : "")).join(" · ")}</div>`
         : carry.length ? `<div class="dd" style="margin-top:6px;color:var(--grn);font-weight:700">✓ Yesterday's leftovers are done</div>` : ""}
       ${tip && !cleared ? `<div class="dd" style="color:var(--gc);font-weight:700">${esc(tip)}</div>` : ""}
       ${ci.moved && ci.moved.length ? `<div class="dd" style="margin-top:6px;font-weight:700">↻ Moved from yesterday: ${ci.moved.map(esc).join(" · ")}</div>` : ""}
-      ${ci.proof ? `<div class="dd" style="margin-top:6px;font-weight:700;color:var(${ci.proof.issues && ci.proof.issues.length ? "--amb" : "--grn"})">${ci.proof.issues && ci.proof.issues.length
-          ? "🛠 For Claude, not you: " + ci.proof.issues.map(esc).join(" · ")
-          : "✓ Night check: today's and tomorrow's tasks verified against Anki"}${ci.proof.fixed && ci.proof.fixed.length ? " · fixed: " + ci.proof.fixed.map(esc).join(" · ") : ""}</div>` : ""}</div>`;
+      <!-- night-check notes for Claude stay in checkin.json, not on screen (user, 10 Dec) --></div>`;
   }
   // do this now
   const n = open[0];
