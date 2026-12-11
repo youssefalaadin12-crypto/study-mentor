@@ -6,6 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0a0909">
 <title>Today · Study mentor</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 /* Youssef: obsidian + dark red */
 body[data-theme="Youssef"]{--bg:#0a0909;--card:#151213;--line:#2a1f21;--tx:#f1e9ea;--mut:#9c8b8e;--a1:#7a0f1d;--a2:#c0192f;--acc:#e0485c;
@@ -77,6 +79,22 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,S
 .foot{color:var(--mut);font-size:11.5px;margin-top:16px;text-align:center}
 .g-left{--gc:var(--amb)} .g-rev{--gc:var(--teal)} .g-new{--gc:var(--acc)} .g-bb{--gc:var(--pur)}
 .g-miss{--gc:var(--org)} .g-body{--gc:var(--grn)} .g-end{--gc:var(--gry)}
+/* 11 Dec 2026: old-numbers state, unconfirmed auto tasks, save errors */
+.stale{border-color:var(--amb)} .stale .h{color:var(--amb)}
+.task.unconf .ck{border-style:dashed;border-color:var(--amb);color:var(--amb)}
+.unote{color:var(--amb);font-size:12px;font-weight:700;margin-top:3px}
+.asof{color:var(--mut);font-size:10.5px;font-weight:700}
+.ck:disabled,.x:disabled{opacity:.5;cursor:wait}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:min(92vw,680px);background:var(--card);border:1px solid var(--line);border-left:5px solid var(--amb);color:var(--tx);padding:11px 14px;border-radius:12px;font-size:13.5px;font-weight:700;box-shadow:0 8px 28px rgba(0,0,0,.3);display:none;z-index:9;cursor:pointer}
+#toast.show{display:block} #toast.bad{border-left-color:var(--red)}
+/* step 2: study calendar */
+.cal{width:100%;height:auto;display:block;margin-top:4px}
+.cal text{fill:var(--mut);font-size:9px;font-weight:700}
+.cal rect{rx:2.5;ry:2.5;cursor:pointer}
+.cal rect.l0{fill:var(--chip)} .cal rect.l1{fill:var(--acc);opacity:.3} .cal rect.l2{fill:var(--acc);opacity:.52}
+.cal rect.l3{fill:var(--acc);opacity:.76} .cal rect.l4{fill:var(--acc)} .cal rect.today{stroke:var(--tx);stroke-width:1.2}
+.legend{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--mut);font-weight:700}
+.legend i{width:10px;height:10px;border-radius:2.5px;display:inline-block}
 </style>
 </head>
 <body data-theme="Youssef">
@@ -87,28 +105,85 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,S
 <div class="banner"><div class="n" id="banner"></div><div class="c" id="college"></div></div>
 <div class="tabs"><button data-d="0">Today</button><button data-d="1">Tomorrow</button><button data-d="2">Day after</button><button data-d="w">Week</button></div>
 <div id="err"></div>
+<div id="stale"></div>
+<div id="pend"></div>
 <div id="load"></div>
 <div id="now"></div>
 <div id="list"></div>
 <div id="week"></div>
 <div id="prog"></div>
 <div class="foot" id="foot"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
+// 11 Dec 2026 overhaul (Claude): labels on every bar, a clear "numbers from HH:MM, not live" state,
+// no auto-ticks from old numbers, tick/skip failures shown instead of silent, apostrophes in titles no
+// longer break the buttons, out-of-order refreshes can't paint the wrong profile/day. Read-only towards Anki.
 let P = localStorage.getItem("mentor_profile") || "Youssef";
 let D = "0";
 const $ = id => document.getElementById(id);
-const esc = s => (s ?? "").toString().replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const esc = s => (s ?? "").toString().replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hm = m => { m = Math.round(m); return m >= 60 ? `${Math.floor(m/60)} h${m%60 ? " " + (m%60) + " min" : ""}` : `${m} min`; };
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const dshort = s => { const [y, m, d] = s.split("-"); return `${+d} ${MON[+m - 1]}`; };
 const gcls = g => /^Leftovers/.test(g) ? "g-left" : /^Reviews/.test(g) ? "g-rev" : /^New topic/.test(g) ? "g-new" :
   /^B&B/.test(g) ? "g-bb" : /^Catch-up/.test(g) ? "g-miss" : /^Body/.test(g) ? "g-body" : "g-end";
 const nofa = s => (s || "").replace(/\s*\(FA [^)]*\)/g, "");
-const bar = (pct, cls = "") => `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>`;
+const bar = (pct, cls = "") => `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, pct || 0))}%"></i></div>`;
+// a bar always says what it measures
+const lbar = (pct, label) => `<div class="pr">${bar(pct)}<span>${esc(label)}</span></div>`;
+
+// ---------- how old the numbers are (same rule as server.py: older than 30 min or another study day = not live)
+const DAY_START_H = 4, STALE_AFTER_MIN = 30;
+const pad = n => String(n).padStart(2, "0");
+const clock = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const parseLocal = s => { const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(s || ""); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; };
+const studyDay = d => { const x = new Date(d.getTime() - DAY_START_H * 36e5); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
+const ago = m => m < 60 ? `${Math.round(m)} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+function freshness(v){
+  const at = parseLocal(v.snap_time), now = new Date();
+  const gen = ONLINE ? parseLocal(v.onlineGen) : null;
+  // the PC's own age when it sends one (a phone on another clock or time zone can't get it wrong);
+  // an online copy adds the time since it was written
+  let age = v.age_min != null ? v.age_min + (gen ? Math.max(0, (now - gen) / 6e4) : 0) : (at ? (now - at) / 6e4 : null);
+  if (age != null) age = Math.max(0, age);
+  const snapDay = v.snap_day || (at ? studyDay(at) : null);
+  const otherDay = !!(snapDay && v.day && snapDay !== v.day);
+  // the server's own verdict, plus the clock: an online copy written hours ago is old even if it was live then
+  const stale = v.stale === true || otherDay || age == null || age > STALE_AFTER_MIN;
+  return {stale, otherDay, age, snapDay, at: at ? clock(at) : "an unknown time", genAt: gen ? clock(gen) : null,
+          genAge: gen ? (now - gen) / 6e4 : null};
+}
+let F = {stale: false};
+
+// ---------- ticks saved from this device (so an old server/online copy can tell a real tick from an auto one)
+const myTicks = () => { try { return JSON.parse(localStorage.getItem("mentor_ticks") || "{}"); } catch(e) { return {}; } };
+function remember(day, id, done){
+  const all = myTicks(); all[`${P}|${day}|${id}`] = {done, ts: Date.now()};
+  const keep = Object.entries(all).sort((a, b) => b[1].ts - a[1].ts).slice(0, 300);
+  try { localStorage.setItem("mentor_ticks", JSON.stringify(Object.fromEntries(keep))); } catch(e) {}
+}
+// Anki said "done" but the numbers aren't live -> show it as "looks done, tap to confirm", never as done
+function normalize(v){
+  const mine = myTicks();
+  for (const t of v.tasks || []){
+    if (t.unconfirmed) { t.done = false; continue; }   // new server already decided
+    const m = mine[`${P}|${v.day}|${t.id}`];
+    if (F.stale && t.auto && t.done && t.ticked !== true && !(t.ticked === undefined && m && m.done)) {
+      t.done = false; t.unconfirmed = true;
+    }
+  }
+}
+
+// ---------- small message at the bottom for anything that didn't work
+let toastT = null;
+function toast(msg, kind = "warn"){
+  const el = $("toast"); el.textContent = msg; el.className = "show " + kind;
+  clearTimeout(toastT); toastT = setTimeout(() => el.className = "", kind === "bad" ? 12000 : 8000);
+}
 
 document.querySelectorAll(".who button").forEach(b => {
-  b.onclick = () => { P = b.dataset.p; localStorage.setItem("mentor_profile", P); paint(); load(); };
+  b.onclick = () => { if (P === b.dataset.p) return; P = b.dataset.p; localStorage.setItem("mentor_profile", P); clearView(); paint(); load(); };
 });
 function paint(){
   document.body.dataset.theme = P;
@@ -117,6 +192,12 @@ function paint(){
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.d === D));
 }
 document.querySelectorAll(".tabs button").forEach(b => { b.onclick = () => { D = b.dataset.d; paint(); load(); }; });
+// switching profile: never leave the other person's list on screen while the new one loads
+function clearView(){
+  ["stale","load","now","list","week","prog","err"].forEach(id => $(id).innerHTML = "");
+  $("banner").textContent = (P === "Pookie" ? "🌸 Pookie · " : "Youssef · ") + "loading…";
+  $("college").textContent = ""; $("foot").textContent = ""; CUR = null;
+}
 
 // ---------- online copy (GitHub Pages): read data.json, save taps to events.json
 const ONLINE = !/^(localhost|127\.|192\.168\.|10\.|\[)/.test(location.hostname) && location.protocol === "https:";
@@ -136,7 +217,7 @@ async function ghFile(path){
   if (!r.ok) throw new Error("GitHub " + r.status);
   return r.json();
 }
-async function flushEvents(){
+async function flushEvents(retry = true){
   const pend = myEvents().filter(e => !e.sent);
   if (!pend.length || !token(false)) return;
   const cur = await ghFile("events.json");
@@ -147,73 +228,178 @@ async function flushEvents(){
   if (cur) body.sha = cur.sha;
   const r = await fetch(`https://api.github.com/repos/${REPO}/contents/events.json`, {method: "PUT",
     headers: {Authorization: "Bearer " + token(false), Accept: "application/vnd.github+json"}, body: JSON.stringify(body)});
+  // 409/422: events.json changed between read and write (another phone, the iPad): read it again and merge once
+  if ((r.status === 409 || r.status === 422) && retry) return flushEvents(false);
   if (!r.ok) throw new Error("GitHub " + r.status);
   const sentIds = new Set(pend.map(e => e.eid));
-  localStorage.setItem("mentor_events", JSON.stringify(myEvents().map(e => sentIds.has(e.eid) ? {...e, sent: true} : e).slice(-500)));
+  // step 2: trimming keeps every tap that hasn't been sent yet (the old trim could drop the oldest unsent ones)
+  const all = myEvents().map(e => sentIds.has(e.eid) ? {...e, sent: true} : e);
+  const sent = all.filter(e => e.sent).slice(-300);
+  localStorage.setItem("mentor_events", JSON.stringify(all.filter(e => !e.sent || sent.includes(e))));
 }
+// returns whether the tap reached GitHub; it is always kept on this device first
 async function onlineEvent(ev){
   token(true);
   ev.eid = Date.now() + "-" + Math.random().toString(36).slice(2, 8);
   ev.ts = Date.now();
   localStorage.setItem("mentor_events", JSON.stringify(myEvents().concat([ev])));
-  try { await flushEvents(); } catch(e) { /* stays queued; retried on next load */ }
+  if (!token(false)) return {uploaded: false, why: "This device has no GitHub key yet, so the PC can't see it."};
+  if (navigator.onLine === false) return {uploaded: false, why: "You're offline. It uploads by itself when you're back online."};
+  try { await flushEvents(); return {uploaded: true}; }
+  catch(e) { return {uploaded: false, why: `Upload failed (${e.message}). It tries again on the next refresh.`}; }
 }
-async function onlineView(){
-  let txt;
+// step 2: always try the network first; only when that fails (offline) show the last list this phone saw
+async function fetchData(){
+  let r;
   if (token(false)){
-    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/data.json?t=${Date.now()}`, {cache:"no-store",
+    r = await fetch(`https://api.github.com/repos/${REPO}/contents/data.json?t=${Date.now()}`, {cache:"no-store",
       headers: {Authorization: "Bearer " + token(false), Accept: "application/vnd.github.raw+json"}});
-    txt = await r.text();
+    if (!r.ok) throw new Error("GitHub " + r.status);
   } else {
-    txt = await (await fetch("data.json?t=" + Date.now(), {cache:"no-store"})).text();
+    r = await fetch("data.json?t=" + Date.now(), {cache:"no-store"});
+    if (!r.ok) throw new Error("data.json " + r.status);
   }
+  const txt = await r.text();
+  JSON.parse(txt);   // only a readable list is kept
+  const fromSW = r.headers.get("X-From-Cache") === "1";   // the phone app's offline copy (sw.js)
+  if (!fromSW) try { localStorage.setItem("mentor_data_last", txt); } catch(e) {}
+  return {txt, offline: fromSW};
+}
+async function onlineView(p, d){
+  let got;
+  try { got = await fetchData(); }
+  catch(e){
+    const last = localStorage.getItem("mentor_data_last");
+    if (!last || navigator.onLine !== false && !/Failed|fetch|network|Load/i.test(e.message)) throw e;
+    got = {txt: last, offline: true};
+  }
+  const txt = got.txt;
   const data = JSON.parse(txt);
-  const pv = data.profiles && data.profiles[P];
-  if (!pv) return {profile: P, error: `No list for ${P} yet. Her profile has to be opened in Anki on the PC once.`};
-  const v = JSON.parse(JSON.stringify(pv[D === "w" ? "0" : D]));
+  const pv = data.profiles && data.profiles[p];
+  if (!pv) return {profile: p, error: `No list for ${p} yet. Her profile has to be opened in Anki on the PC once.`};
+  const v = JSON.parse(JSON.stringify(pv[d === "w" ? "0" : d]));
   // show taps made on this device that the PC hasn't picked up yet
   const gen = new Date(data.generated.replace(" ", "T")).getTime();
   for (const e of myEvents()){
-    if (e.p !== P || e.date !== v.day || e.ts < gen) continue;
+    if (e.p !== p || e.date !== v.day || e.ts < gen) continue;
     const t = (v.tasks || []).find(x => x.id === e.id);
     if (!t) continue;
-    if (e.type === "skip") t.skipped = e.on; else { t.done = e.done; if (e.done) t.skipped = false; }
+    if (e.type === "skip") t.skipped = e.on; else { t.done = e.done; t.ticked = e.done; t.unconfirmed = false; if (e.done) t.skipped = false; }
   }
   v.onlineGen = data.generated;
-  try { await flushEvents(); } catch(e) {}
+  v.offline = got.offline;
+  if (!got.offline) try { await flushEvents(); } catch(e) { v.uploadErr = e.message; }
   v.pending = myEvents().filter(e => !e.sent).length;
   return v;
 }
 
-let CUR = null;
-async function skip(id, title, on, btn){
-  const row = btn && btn.closest(".task");
-  if (row) row.classList.toggle("skip", on);
-  if (ONLINE) await onlineEvent({type:"skip", p:P, date:CUR && CUR.day, id, title, on});
-  else await fetch("/api/skip", {method:"POST", body: JSON.stringify({p:P, id, title, skip:on})});
-  load();
+// ---------- saving taps on the PC: every failure is shown
+async function post(path, body){
+  let r, j = null;
+  try { r = await fetch(path, {method: "POST", body: JSON.stringify(body)}); }
+  catch(e) { throw new Error("The mentor on the PC didn't answer."); }
+  try { j = await r.json(); } catch(e) {}
+  if (!r.ok || (j && (j.ok === false || j.error)))
+    throw new Error(j && j.error ? `The mentor said: ${j.error}.` : `The mentor answered with error ${r.status}.`);
+  return j;
 }
-async function tick(id, done, btn){
-  // mark it instantly, then save in the background
-  const row = btn && btn.closest(".task");
-  if (row){ row.classList.toggle("done", done); btn.textContent = done ? "✓" : ""; }
-  if (ONLINE) await onlineEvent({type:"tick", p:P, date:CUR && CUR.day, id, done});
-  else await fetch("/api/tick", {method:"POST", body: JSON.stringify({p:P, id, done})});
-  load();
+let CUR = null, BUSY = 0;
+async function save(kind, t, on){
+  const day = CUR && CUR.day;
+  if (ONLINE){
+    const r = await onlineEvent(kind === "skip" ? {type:"skip", p:P, date:day, id:t.id, title:t.title, on}
+                                                : {type:"tick", p:P, date:day, id:t.id, done:on});
+    if (!r.uploaded) toast(`Saved on this phone only. ${r.why}`, "warn");
+  } else {
+    await post(kind === "skip" ? "/api/skip" : "/api/tick", kind === "skip" ? {p:P, id:t.id, title:t.title, skip:on} : {p:P, id:t.id, done:on});
+  }
+  if (kind === "tick") remember(day, t.id, on);
+}
+async function act(kind, t, btn){
+  const row = btn.closest(".task"), on = kind === "skip" ? !t.skipped : !t.done;
+  const was = row.className, txt = btn.textContent;
+  // mark it instantly, then save
+  if (kind === "tick"){ row.classList.toggle("done", on); row.classList.remove("unconf"); btn.textContent = on ? "✓" : ""; }
+  else row.classList.toggle("skip", on);
+  btn.disabled = true; BUSY++;
+  try { await save(kind, t, on); }
+  catch(e){
+    row.className = was; btn.textContent = txt; btn.disabled = false; BUSY--;
+    toast(`Couldn't save "${t.title}". ${e.message} Nothing changed, so tap it again.`, "bad");
+    return;
+  }
+  BUSY--;
+  await load();
+  // the mentor can still disagree (for example an older server where Anki's count beats a tick): say so
+  const nt = CUR && CUR.tasks && CUR.tasks.find(x => x.id === t.id);
+  if (nt && kind === "tick" && !!nt.done !== on)
+    toast(`Saved, but the mentor still shows "${t.title}" as ${nt.done ? "done" : "not done"}.`, "warn");
+  if (nt && kind === "skip" && !!nt.skipped !== on && !nt.done)
+    toast(`Saved, but the mentor still shows "${t.title}" as ${nt.skipped ? "moved" : "not moved"}.`, "warn");
+}
+// one listener for every ✓ and ✗: titles with ' or " used to break the inline onclick, so those boxes did nothing
+$("list").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]");
+  if (!b || b.disabled || !CUR || !CUR.tasks) return;
+  const t = CUR.tasks[+b.dataset.i];
+  if (t) act(b.dataset.act, t, b);
+});
+$("toast").onclick = () => $("toast").className = "";
+
+let SEQ = 0;
+async function getState(p, d){
+  let r;
+  try { r = await fetch("/api/state?p=" + encodeURIComponent(p) + "&d=" + (d === "w" ? 0 : d), {cache: "no-store"}); }
+  catch(e) { throw new Error("no answer"); }
+  if (!r.ok) throw new Error("error " + r.status);
+  return r.json();
+}
+async function load(){
+  const my = ++SEQ, p = P, d = D;
+  let v;
+  try { v = ONLINE ? await onlineView(p, d) : await getState(p, d); }
+  catch(e){
+    if (my !== SEQ) return;
+    $("err").innerHTML = `<div class="err">${ONLINE ? `Can't load the list (${esc(e.message)}). No internet?` : `Can't reach the mentor on the PC (${esc(e.message)}). Is it running?`}${CUR ? ` Still showing the list from ${clock(LASTOK)}.` : ""}</div>`;
+    return;
+  }
+  if (my !== SEQ || p !== P || d !== D) return;   // a newer tap on a tab/profile already won
+  try { render(v); LASTOK = new Date(); }
+  catch(e){ console.error(e); $("err").innerHTML = `<div class="err">This list couldn't be shown (${esc(e.message)}). Tell Claude; nothing was changed.</div>`; }
+}
+let LASTOK = new Date();
+
+function staleCard(v){
+  if (ONLINE && v.offline)
+    return `<div class="card stale"><div class="h">📴 Offline · list from ${esc(F.genAt || v.onlineGen || "?")}</div>
+      <div class="dd">This is the last list this phone saw. Taps are kept on the phone and upload by themselves once you're back online.</div></div>`;
+  if (!F.stale) return "";
+  const who = `${P}'s profile`;
+  const when = F.otherDay ? `the ${dshort(F.snapDay)} study day (read at ${F.at})` : `${F.at} (${ago(F.age)})`;
+  const auto = (v.tasks || []).some(t => t.auto);
+  // online copy that simply stopped updating (the PC was live when it wrote it): say that, not "open the profile"
+  const oldCopy = ONLINE && v.stale === false && !F.otherDay && F.genAge > STALE_AFTER_MIN;
+  return `<div class="card stale"><div class="h">⏸ Numbers from ${esc(F.at)}, not live</div>
+    <div class="dd">${oldCopy ? `This online copy hasn't been updated since ${esc(F.genAt)} (${ago(F.genAge)}). The PC refreshes it every few minutes while the mentor is running and online.`
+      : `${F.otherDay ? `The card counts below are from ${esc(when)}, not today.` : `Card counts haven't changed since ${esc(when)}.`}
+    They update once ${esc(who)} is open in Anki on the PC.`}</div>
+    ${auto ? `<div class="dd" style="margin-top:4px">Nothing is ticked automatically while they're old. Tick tasks yourself, or tap <b>?</b> on the ones Anki showed as done.</div>` : ""}
+    ${ONLINE && F.genAt && !oldCopy ? `<div class="dd" style="margin-top:4px">This online copy was written at ${esc(F.genAt)}.</div>` : ""}</div>`;
 }
 
-async function load(){
-  let v;
-  try { v = ONLINE ? await onlineView() : await (await fetch("/api/state?p=" + encodeURIComponent(P) + "&d=" + (D === "w" ? 0 : D))).json(); }
-  catch(e){ $("err").innerHTML = `<div class="err">${ONLINE ? "Can't load the list. No internet?" : "Can't reach the mentor. Is it running on the PC?"}</div>`; return; }
-  CUR = v;
+function render(v){
+  F = freshness(v);
   $("err").innerHTML = v.error ? `<div class="err">${esc(v.error)}</div>` : "";
-  if (!v.tasks) return;
-  ["load","now","list","week","prog"].forEach(id => $(id).innerHTML = "");
+  if (!v.tasks){ ["stale","load","now","list","week","prog"].forEach(id => $(id).innerHTML = ""); CUR = v; foot(v); return; }
+  normalize(v);
+  CUR = v;
+  ["stale","load","now","list","week","prog"].forEach(id => $(id).innerHTML = "");
   const pv = !!v.preview;
   $("banner").textContent = (P === "Pookie" ? "🌸 Pookie · " : "Youssef · ") + v.weekday;
   $("college").textContent = v.college ? "College " + v.college : "";
   if (v.progress) $("exam").textContent = `${v.progress.days_left} days to exam`;
+  $("stale").innerHTML = staleCard(v);
+  const asof = F.stale ? ` at ${F.at}` : "";
   if (D === "w") return weekView(v);
 
   // summary
@@ -235,11 +421,14 @@ async function load(){
   }
   const pct = wMin ? Math.min(100, Math.round(100 * dMin / wMin)) : 0;
   const over = v.total_min - v.hours * 60;
+  const unconf = v.tasks.filter(t => t.unconfirmed).length;
   $("load").innerHTML = `<div class="card sum">
     <div class="ring" style="--p:${pv ? 0 : pct}"><b>${pv ? v.tasks.length : pct + "%"}</b></div>
     <div><div class="big">${pv ? `${v.tasks.length} tasks` : `${doneN} of ${v.tasks.length} tasks done`}</div>
-    ${pv ? "" : `<div class="s">The ring is ${pct}% of today's work, counted card by card</div>`}
-    <div class="s">${hm(v.total_min)} of work · ${v.hours} h ${v.cap && v.cap.learned ? "(your real daily average)" : "available"}${!pv && v.cap ? ` · studied ${hm(v.cap.today)} so far` : ""}</div>
+    ${pv ? "" : `<div class="s">The ring is ${pct}% of today's work, counted card by card${F.stale ? `, from Anki's numbers at ${esc(F.at)}` : ""}</div>`}
+    ${!pv && unconf ? `<div class="s" style="color:var(--amb);font-weight:700">${unconf} ${unconf === 1 ? "task looks" : "tasks look"} done in old numbers: tap ? to confirm</div>` : ""}
+    <div class="s">${hm(v.total_min)} of work · ${v.hours} h ${v.cap && v.cap.learned ? "(your real daily average)" : "available"}${!pv && v.cap ? ` · studied ${hm(v.cap.today)} so far${asof}` : ""}</div>
+    ${!pv && v.heatmap && v.heatmap.streak ? `<div class="s">🔥 ${v.heatmap.streak}-day study streak${F.stale ? ` (as of ${esc(F.at)})` : ""} · calendar in Week</div>` : ""}
     ${over > 20 ? `<div class="warn">⚠ ${hm(over)} over · do it in order, the rest moves to tomorrow</div>` : ""}</div></div>`;
 
   // last night's check-in: only the morning after, as one status line + a bar
@@ -265,40 +454,44 @@ async function load(){
     ciHtml = `<div class="card ${behind ? "g-left" : "g-body"}">
       <div class="line"><b>🌙 Yesterday</b><span class="chip" style="color:var(${cleared ? "--grn" : behind ? "--amb" : "--grn"})">${cleared ? "Leftovers done ✓" : behind ? "Behind ⚠" : "On track ✓"}</span></div>
       <div class="dd" style="margin-top:6px">Study time yesterday: ${hm(ci.studied_min || 0)} of ${real ? "your usual " + tgtH + " h" : tgtH + " h planned"} (${sp}%)</div>
-      <div class="pr">${bar(sp)}<span>${sp}%</span></div>
+      ${lbar(sp, `${sp}% of ${real ? "usual" : "plan"}`)}
       ${carryOpen.length ? `<div class="dd" style="margin-top:6px">Still open from yesterday: ${carryOpen.map(t => esc(t.title) + (t.count ? " (" + t.count + ")" : "")).join(" · ")}</div>`
         : carry.length ? `<div class="dd" style="margin-top:6px;color:var(--grn);font-weight:700">✓ Yesterday's leftovers are done</div>` : ""}
       ${tip && !cleared ? `<div class="dd" style="color:var(--gc);font-weight:700">${esc(tip)}</div>` : ""}
       ${ci.moved && ci.moved.length ? `<div class="dd" style="margin-top:6px;font-weight:700">↻ Moved from yesterday: ${ci.moved.map(esc).join(" · ")}</div>` : ""}
       <!-- night-check notes for Claude stay in checkin.json, not on screen (user, 10 Dec) --></div>`;
   }
-  // do this now
-  const n = open[0];
+  // do this now: the first task that is neither done nor moved to catch-up
+  const n = open.find(t => !t.skipped);
   if (pv) $("now").innerHTML = `<div class="pv">Preview · the real list builds itself that morning</div>`;
   else $("now").innerHTML = n ? `<div class="now ${gcls(n.group)}"><div class="lbl">DO THIS NOW</div><div class="t">${esc(n.title)}</div>
      ${n.detail ? `<div class="d">${esc(n.detail)}</div>` : ""}
-     <div class="chips">${n.count != null ? `<span class="chip">${n.count} cards</span>` : ""}<span class="chip">~${hm(n.mins)}</span></div>
-     ${n.total ? bar(100 * (n.total - n.count) / n.total) : ""}</div>`
+     <div class="chips">${n.count != null ? `<span class="chip">${n.count} cards${asof}</span>` : ""}<span class="chip">~${hm(n.mins)}</span></div>
+     ${n.total ? lbar(100 * (n.total - n.count) / n.total, `${n.total - n.count} of ${n.total} cards done`) : ""}</div>`
+     : open.length ? `<div class="now g-miss"><div class="lbl">ONLY MOVED TASKS LEFT</div><div class="t">Everything else is done.</div><div class="d">What's left was moved to catch-up.</div></div>`
      : `<div class="now g-body"><div class="lbl">ALL DONE 🎉</div><div class="t">Today is finished.</div><div class="d">Gym if it's a gym day, then sleep by 2:00.</div></div>`;
 
   // groups
   let html = "", g = null;
-  for (const t of v.tasks){
+  v.tasks.forEach((t, i) => {
     if (t.group !== g){
       g = t.group;
       const gt = v.tasks.filter(x => x.group === g);
-      html += `<div class="grp ${gcls(g)}">${esc(nofa(g)).toUpperCase()}${pv ? "" : `<span class="gn">${gt.filter(x => x.done).length}/${gt.length}</span>`}</div>`;
+      html += `<div class="grp ${gcls(g)}">${esc(nofa(g)).toUpperCase()}${pv ? "" : `<span class="gn">${gt.filter(x => x.done).length}/${gt.length} done</span>`}</div>`;
     }
     const prog = !pv && t.total && t.count != null && !t.done
-      ? `<div class="pr">${bar(100 * (t.total - t.count) / t.total)}<span>${t.total - t.count}/${t.total}</span></div>` : "";
-    html += `<div class="task ${gcls(t.group)} ${t.done ? "done" : ""} ${t.skipped ? "skip" : ""}">
-      ${pv ? `<span class="ck" style="opacity:.3"></span>` : `<button class="ck" onclick='tick(${JSON.stringify(t.id)}, ${!t.done}, this)'>${t.done ? "✓" : ""}</button>`}
-      <div class="body"><div class="tt">${esc(t.title)}${t.auto && !pv ? `<span class="auto">⟳ AUTO</span>` : ""}</div>
+      ? lbar(100 * (t.total - t.count) / t.total, `${t.total - t.count}/${t.total} cards done${asof}`) : "";
+    const ck = t.done ? "✓" : t.unconfirmed ? "?" : "";
+    const tip = t.done ? "Done (tap to undo)" : t.unconfirmed ? "Anki showed this done in old numbers: tap to confirm" : "Mark done";
+    html += `<div class="task ${gcls(t.group)} ${t.done ? "done" : ""} ${t.unconfirmed ? "unconf" : ""} ${t.skipped ? "skip" : ""}">
+      ${pv ? `<span class="ck" style="opacity:.3"></span>` : `<button class="ck" data-act="tick" data-i="${i}" title="${tip}" aria-label="${tip}">${ck}</button>`}
+      <div class="body"><div class="tt">${esc(t.title)}${t.auto && !pv ? `<span class="auto">⟳ AUTO${F.stale ? " · paused" : ""}</span>` : ""}</div>
       ${t.detail ? `<div class="dd">${esc(t.detail)}</div>` : ""}${prog}
+      ${t.unconfirmed ? `<div class="unote">Anki showed this done at ${esc(F.at)}, but those numbers aren't live. Tap ? if it's really done.</div>` : ""}
       ${t.skipped ? `<div class="skipnote">↷ Moved to catch-up</div>` : ""}</div>
-      <div class="meta">${t.count != null && !t.done ? `<div class="cnt">${t.count}</div>` : ""}${t.mins && !t.done ? `<div class="min">~${hm(t.mins)}</div>` : ""}
-      ${pv || t.done ? "" : `<button class="x" title="Couldn't do it" onclick='skip(${JSON.stringify(t.id)}, ${JSON.stringify(t.title)}, ${!t.skipped}, this)'>✗</button>`}</div></div>`;
-  }
+      <div class="meta">${t.count != null && !t.done ? `<div class="cnt">${t.count}</div>${F.stale ? `<div class="asof">at ${esc(F.at)}</div>` : ""}` : ""}${t.mins && !t.done ? `<div class="min">~${hm(t.mins)}</div>` : ""}
+      ${pv || t.done ? "" : `<button class="x" data-act="skip" data-i="${i}" title="${t.skipped ? "Undo: put it back" : "Couldn't do it"}">✗</button>`}</div></div>`;
+  });
   $("list").innerHTML = html;
   if (ciHtml) $("load").insertAdjacentHTML("afterbegin", ciHtml);
   if (pv) { foot(v); return; }
@@ -307,34 +500,37 @@ async function load(){
   const pr = v.progress, rw = pr.revision_weeks;
   const cp = Math.round(100 * pr.cardio_done / pr.cardio_total);
   $("prog").innerHTML = `<div class="card"><div class="h">Road to the exam · ${dshort(pr.exam)}</div>
-    ${pr.systems.map((s, i) => `<div class="line"><span><b>${s.name}</b>${i === 0 ? ` · ${pr.cardio_done}/${pr.cardio_total} topics` : ""}</span><span class="min">done ~${dshort(s.end)}</span></div>
-      ${bar(i === 0 ? cp : 0)}`).join("")}
+    ${pr.systems.map((s, i) => `<div class="line"><span><b>${esc(s.name)}</b>${i === 0 ? ` · ${pr.cardio_done}/${pr.cardio_total} topics` : ""}</span><span class="min">done ~${dshort(s.end)}</span></div>
+      ${i === 0 ? lbar(cp, `${cp}% of topics`) : lbar(0, "not started")}`).join("")}
     <div class="line" style="margin-top:12px"><b>Revision + MCQs</b><b class="${rw < 3 ? "bad" : "ok"}">${rw} weeks${rw < 3 ? " ⚠" : " ✓"}</b></div>
     <div class="line" style="margin-top:6px"><span class="min">Biochem</span><span class="${v.week.ok ? "ok" : "bad"}" style="font-size:12.5px;font-weight:700;text-align:right">${esc(v.week.text)}</span></div></div>` + tkAlerts(v);
   foot(v);
 }
 function foot(v){
+  const checked = clock(new Date());
   if (ONLINE){
-    $("foot").textContent = `Online · numbers from ${v.onlineGen}${v.pending ? ` · ${v.pending} taps waiting to upload` : ""}`;
+    $("foot").textContent = `${v.offline ? "Offline" : "Online"} · list written ${v.onlineGen || "?"} · Anki numbers from ${F.at || "?"} · checked ${checked}`;
+    $("pend").innerHTML = v.pending ? `<div class="pv" style="color:var(--amb)">${v.pending} ${v.pending === 1 ? "tap is" : "taps are"} saved on this phone and waiting to upload${v.uploadErr ? ` (last try: ${esc(v.uploadErr)})` : ""}.</div>` : "";
     return;
   }
-  $("foot").textContent = `${v.live ? "Live" : "Not live: open " + P + "'s profile in Anki"} · updated ${(v.snap_time || "").slice(11)}${v.online && v.online.ok === false ? " · online copy failing" : ""}`;
+  $("foot").textContent = `${v.live ? "Live" : "Not live: open " + P + "'s profile in Anki"} · numbers from ${F.at || "?"}${F.otherDay ? " (" + dshort(F.snapDay) + ")" : ""} · checked ${checked}${v.online && v.online.ok === false ? " · online copy failing" : ""}`;
 }
 function weekView(v){
   const w = v.week_goals;
   const row = (ok, l, r) => `<div class="goal ${ok ? "ok" : ""}"><span>${ok ? "✓" : "○"} ${esc(l)}</span><span class="min">${esc(r)}</span></div>`;
   const td = w.topics.filter(t => t.done).length, vd = w.videos.filter(x => x.done).length;
   const md = w.missed.filter(m => m.done).length;
-  const block = (cls, title, done, tot, inner) => `<div class="grp ${cls}">${title}${tot ? `<span class="gn">${done}/${tot}</span>` : ""}</div>
-    <div class="card ${cls}">${tot ? bar(100 * done / tot) : ""}<div style="margin-top:6px">${inner}</div></div>`;
+  const block = (cls, title, done, tot, inner, unit) => `<div class="grp ${cls}">${title}${tot ? `<span class="gn">${done}/${tot}</span>` : ""}</div>
+    <div class="card ${cls}">${tot ? lbar(100 * done / tot, `${done} of ${tot} ${unit}`) : ""}${inner ? `<div style="margin-top:6px">${inner}</div>` : ""}</div>`;
   $("list").innerHTML = `
    <div class="card"><div class="h">Week ${dshort(w.from)} – ${dshort(w.to)}</div>
      <div class="dd">Every topic and video below · biochem at 0 by Saturday · gym ${w.gym_goal}×</div></div>
-   ${block("g-new", "CARDIO TOPICS", td, w.topics.length, w.topics.map(t => row(t.done, nofa(t.name), t.day)).join(""))}
-   ${block("g-bb", "B&amp;B VIDEOS", vd, w.videos.length, w.videos.map(x => row(x.done, x.name, x.day)).join(""))}
-   ${block("g-miss", "MISSED · MADE UP", md, w.missed.length, w.missed.length ? w.missed.map(m => row(m.done, m.name, m.day)).join("") : `<div class="dd">Nothing missed 👌</div>`)}
-   ${block("g-rev", "BIOCHEM", 0, 0, `<div class="dd">${esc(w.biochem)}</div><div class="dd ${v.week.ok ? "ok" : "bad"}" style="margin-top:4px;font-weight:700">${esc(v.week.text)}</div>`)}
-   ${block("g-body", "GYM", w.gym_done, w.gym_goal, "")}
+   ${block("g-new", "CARDIO TOPICS", td, w.topics.length, w.topics.map(t => row(t.done, nofa(t.name), t.day)).join(""), "topics finished")}
+   ${block("g-bb", "B&amp;B VIDEOS", vd, w.videos.length, w.videos.map(x => row(x.done, x.name, x.day)).join(""), "videos watched")}
+   ${block("g-miss", "MISSED · MADE UP", md, w.missed.length, w.missed.length ? w.missed.map(m => row(m.done, m.name, m.day)).join("") : `<div class="dd">Nothing missed 👌</div>`, "made up")}
+   ${block("g-rev", "BIOCHEM", 0, 0, `<div class="dd">${esc(w.biochem)}${F.stale ? ` (numbers from ${esc(F.at)})` : ""}</div><div class="dd ${v.week.ok ? "ok" : "bad"}" style="margin-top:4px;font-weight:700">${esc(v.week.text)}</div>`)}
+   ${block("g-body", "GYM", w.gym_done, w.gym_goal, "", "gym sessions")}
+   ${calendar(v)}
    ${v.cap ? studyChart(v.cap) : ""}
    ${deckCard(v)}${tkAlerts(v)}`;
   foot(v);
@@ -352,21 +548,68 @@ function deckCard(v){
    <div class="line"><span class="min">Deck</span><span class="min">New · Learn · Due &nbsp;|&nbsp; all due · done today</span></div>
    ${t.decks.map(d => `<div class="line"><span>${esc(d.deck.replace("5th year::Internal medicine", "College IM").replace("::", " › "))}</span>
      <span class="min">${d.shown ? `${d.shown.new} · ${d.shown.learn} · <b>${d.shown.due}</b> &nbsp;|&nbsp; ` : ""}${d.due} · ${d.reviews_today}</span></div>`).join("")}
-   <div class="dd" style="margin-top:8px">${src}. "All due" counts every due card, not capped by your daily limits. Numbers from ${esc((t.generated || "").slice(11))}.</div></div>`;
+   <div class="dd" style="margin-top:8px">${esc(src)}. "All due" counts every due card, not capped by your daily limits. Numbers from ${esc((t.generated || "").slice(11))}.</div></div>`;
 }
+// step 2 (11 Dec 2026): GitHub-style study calendar, hand-drawn SVG (no library, works offline)
+function calLevel(v, top){ if (!v) return 0; const r = v / top; return r <= .25 ? 1 : r <= .5 ? 2 : r <= .8 ? 3 : 4; }
+function calendar(v){
+  const h = v.heatmap;
+  if (!h || !h.days) return `<div class="grp g-new">STUDY CALENDAR</div><div class="card g-new"><div class="dd">The calendar of cards reviewed per day shows up once ${esc(P)}'s profile has been open in Anki on the PC with the new mentor running.</div></div>`;
+  const WEEKS = 26, C = 11, G = 2.5, L = 22, T = 14;
+  const today = new Date(v.day + "T12:00");
+  const start = new Date(today); start.setDate(today.getDate() - ((WEEKS - 1) * 7 + today.getDay()));
+  const vals = Object.values(h.days).filter(x => x > 0).sort((a, b) => a - b);
+  const top = vals.length ? vals[Math.floor(vals.length * .9)] || vals[vals.length - 1] : 1;   // 90th percentile: one huge day doesn't wash out the rest
+  const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  let cells = "", months = "", lastM = -1;
+  for (let w = 0; w < WEEKS; w++){
+    for (let r = 0; r < 7; r++){
+      const d = new Date(start); d.setDate(start.getDate() + w * 7 + r);
+      if (d > today) break;
+      if (r === 0 && d.getMonth() !== lastM){ lastM = d.getMonth(); months += `<text x="${L + w * (C + G)}" y="9">${MON[lastM]}</text>`; }
+      const k = key(d), n = h.days[k] || 0;
+      cells += `<rect class="l${calLevel(n, top)}${k === v.day ? " today" : ""}" x="${L + w * (C + G)}" y="${T + r * (C + G)}" width="${C}" height="${C}" data-cal="${k}|${n}"><title>${dshort(k)}: ${n} cards</title></rect>`;
+    }
+  }
+  const W = L + WEEKS * (C + G) + 12, H = T + 7 * (C + G);
+  const dl = [[1, "Mon"], [3, "Wed"], [5, "Fri"]].map(([r, t]) => `<text x="0" y="${T + r * (C + G) + 9}">${t}</text>`).join("");
+  const lv = [0, 1, 2, 3, 4].map(l => `<i style="background:${l ? "var(--acc)" : "var(--chip)"};opacity:${[1, .3, .52, .76, 1][l]}"></i>`).join("");
+  return `<div class="grp g-new">STUDY CALENDAR<span class="gn">🔥 ${h.streak}-day streak · best ${h.best_streak ?? h.streak}</span></div>
+   <div class="card g-new">
+   <svg class="cal" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cards reviewed per day, last ${WEEKS} weeks">${months}${dl}${cells}</svg>
+   <div class="line" style="margin-top:8px"><span class="dd" id="calinfo" style="margin:0">Tap a day to see its count</span>
+     <span class="legend">Less ${lv} More</span></div>
+   <div class="dd" style="margin-top:6px">Cards reviewed per day in Anki (all decks), last 26 weeks · ${h.active_days} study days · best day ${h.best} cards${F.stale ? ` · numbers from ${esc(F.at)}` : ""}.</div></div>`;
+}
+$("list").addEventListener("click", e => {
+  const c = e.target.closest("rect[data-cal]"); if (!c) return;
+  const [k, n] = c.dataset.cal.split("|"); const el = $("calinfo");
+  if (el) el.textContent = `${dshort(k)}: ${n} ${n === "1" ? "card" : "cards"}${k === (CUR && CUR.day) ? " (today so far)" : ""}`;
+});
 function studyChart(c){
   const all = c.hist.concat([{day: "today", min: c.today}]);
   const mx = Math.max(60, ...all.map(h => h.min));
   const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-  return `<div class="grp g-rev">YOUR REAL STUDY TIME<span class="gn">${c.learned ? "avg " + c.learned + " h" : (3 - c.days) + " more days to learn it"}</span></div>
+  return `<div class="grp g-rev">YOUR REAL STUDY TIME (HOURS)<span class="gn">${c.learned ? "avg " + c.learned + " h" : (3 - c.days) + " more days to learn it"}</span></div>
    <div class="card g-rev"><div style="display:flex;align-items:flex-end;gap:6px;height:110px">
    ${all.map(h => `<div style="flex:1;text-align:center;font-size:11px;color:var(--mut)">
      <div style="font-weight:800;color:var(--tx)">${h.min ? (h.min/60).toFixed(1) : ""}</div>
      <div style="height:${Math.round(80 * h.min / mx)}px;background:var(--gc);border-radius:6px 6px 2px 2px;opacity:${h.day === "today" ? 1 : h.tracked ? .75 : .3}"></div>
      <div>${h.day === "today" ? "Today" : days[new Date(h.day + "T12:00").getDay()]}</div></div>`).join("")}</div>
-   <div class="dd" style="margin-top:8px">Anki time + First Aid/videos you ticked (faded bars: Anki only, before tracking started). Once 3 days are tracked, each day is sized to your typical day, not an ideal one.</div></div>`;
+   <div class="dd" style="margin-top:8px">Hours studied per day: Anki time + First Aid/videos you ticked (faded bars: Anki only, before tracking started). Once 3 days are tracked, each day is sized to your typical day, not an ideal one.</div></div>`;
 }
-paint(); load(); setInterval(load, 60000);
+if (ONLINE && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+window.addEventListener("online", async () => {
+  if (!ONLINE) return;
+  const n = myEvents().filter(e => !e.sent).length;
+  try { await flushEvents(); if (n) toast(`Back online: ${n} saved ${n === 1 ? "tap" : "taps"} uploaded.`, "warn"); } catch(e) {}
+  load();
+});
+paint(); load();
+// refresh every minute, but not while a tap is saving (it used to repaint the old state over a fresh tick),
+// and right away when the phone/tab comes back to the page
+setInterval(() => { if (!BUSY && !document.hidden) load(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !BUSY) load(); });
 </script>
 </body>
 </html>
