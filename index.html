@@ -126,7 +126,7 @@ const esc = s => (s ?? "").toString().replace(/[&<>"']/g, c => ({"&":"&amp;","<"
 const hm = m => { m = Math.round(m); return m >= 60 ? `${Math.floor(m/60)} h${m%60 ? " " + (m%60) + " min" : ""}` : `${m} min`; };
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const dshort = s => { const [y, m, d] = s.split("-"); return `${+d} ${MON[+m - 1]}`; };
-const gcls = g => /^Leftovers/.test(g) ? "g-left" : /^Reviews/.test(g) ? "g-rev" : /^New topic/.test(g) ? "g-new" :
+const gcls = g => /^(Leftovers|Exam prep)/.test(g) ? "g-left" : /^Reviews/.test(g) ? "g-rev" : /^New topic/.test(g) ? "g-new" :
   /^B&B/.test(g) ? "g-bb" : /^Catch-up/.test(g) ? "g-miss" : /^Body/.test(g) ? "g-body" : "g-end";
 const nofa = s => (s || "").replace(/\s*\(FA [^)]*\)/g, "");
 const bar = (pct, cls = "") => `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, pct || 0))}%"></i></div>`;
