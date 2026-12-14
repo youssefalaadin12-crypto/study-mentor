@@ -500,8 +500,10 @@ function render(v){
   const pr = v.progress, rw = pr.revision_weeks;
   const cp = Math.round(100 * pr.cardio_done / pr.cardio_total);
   $("prog").innerHTML = `<div class="card"><div class="h">Road to the exam · ${dshort(pr.exam)}</div>
-    ${pr.systems.map((s, i) => `<div class="line"><span><b>${esc(s.name)}</b>${i === 0 ? ` · ${pr.cardio_done}/${pr.cardio_total} topics` : ""}</span><span class="min">done ~${dshort(s.end)}</span></div>
-      ${i === 0 ? lbar(cp, `${cp}% of topics`) : lbar(0, "not started")}`).join("")}
+    ${pr.systems.map((s, i) => `<div class="line"><span><b>${esc(s.name)}</b>${i === 0 ? ` · ${pr.cardio_done}/${pr.cardio_total} topics` : s.pending ? " · topic list pending" : ""}</span><span class="min">done ~${dshort(s.end)}</span></div>
+      ${i === 0 ? lbar(cp, `${cp}% of topics`) : s.units && s.done ? lbar(Math.round(100 * s.done / s.units), `${s.done}/${s.units}`) : lbar(0, "not started")}`).join("")}
+    ${pr.step1_end ? `<div class="line"><span><b>Step 1 first pass</b> · videos + UWorld</span><span class="min">done ~${dshort(pr.step1_end)}</span></div>` : ""}
+    ${(pr.flags || []).map(f => `<div class="dd bad" style="margin-top:4px">⚠ ${esc(f)}</div>`).join("")}
     <div class="line" style="margin-top:12px"><b>Revision + MCQs</b><b class="${rw < 3 ? "bad" : "ok"}">${rw} weeks${rw < 3 ? " ⚠" : " ✓"}</b></div>
     <div class="line" style="margin-top:6px"><span class="min">Biochem</span><span class="${v.week.ok ? "ok" : "bad"}" style="font-size:12.5px;font-weight:700;text-align:right">${esc(v.week.text)}</span></div></div>` + tkAlerts(v);
   foot(v);
