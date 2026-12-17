@@ -79,6 +79,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,S
 .foot{color:var(--mut);font-size:11.5px;margin-top:16px;text-align:center}
 .g-left{--gc:var(--amb)} .g-rev{--gc:var(--teal)} .g-new{--gc:var(--acc)} .g-bb{--gc:var(--pur)}
 .g-miss{--gc:var(--org)} .g-body{--gc:var(--grn)} .g-end{--gc:var(--gry)}
+.g-revision{--gc:var(--teal)}
 /* 11 Dec 2026: old-numbers state, unconfirmed auto tasks, save errors */
 .stale{border-color:var(--amb)} .stale .h{color:var(--amb)}
 .task.unconf .ck{border-style:dashed;border-color:var(--amb);color:var(--amb)}
@@ -146,7 +147,7 @@ const hm = m => { m = Math.round(m); return m >= 60 ? `${Math.floor(m/60)} h${m%
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const dshort = s => { const [y, m, d] = s.split("-"); return `${+d} ${MON[+m - 1]}`; };
 const gcls = g => /^(Leftovers|Exam prep)/.test(g) ? "g-left" : /^Reviews/.test(g) ? "g-rev" : /^New topic/.test(g) ? "g-new" :
-  /^B&B/.test(g) ? "g-bb" : /^Catch-up/.test(g) ? "g-miss" : /^Body/.test(g) ? "g-body" : "g-end";
+  /^B&B/.test(g) ? "g-bb" : /^Revision/.test(g) ? "g-revision" : /^Catch-up/.test(g) ? "g-miss" : /^Body/.test(g) ? "g-body" : "g-end";
 const nofa = s => (s || "").replace(/\s*\(FA [^)]*\)/g, "");
 const bar = (pct, cls = "") => `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, pct || 0))}%"></i></div>`;
 // a bar always says what it measures
@@ -524,7 +525,7 @@ function render(v){
   // road to exam
   const pr = v.progress, rw = pr.revision_weeks;
   const cp = Math.round(100 * pr.cardio_done / pr.cardio_total);
-  $("prog").innerHTML = forecastCard(v) + `<div class="card"><div class="h">Road to the exam · ${dshort(pr.exam)}</div>
+  $("prog").innerHTML = phaseCard(v) + forecastCard(v) + `<div class="card"><div class="h">Road to the exam · ${dshort(pr.exam)}</div>
     ${pr.systems.map((s, i) => `<div class="line"><span><b>${esc(s.name)}</b>${i === 0 ? ` · ${pr.cardio_done}/${pr.cardio_total} topics` : s.pending ? " · topic list pending" : ""}</span><span class="min">done ~${dshort(s.end)}</span></div>
       ${i === 0 ? lbar(cp, `${cp}% of topics`) : s.units && s.done ? lbar(Math.round(100 * s.done / s.units), `${s.done}/${s.units}`) : lbar(0, "not started")}`).join("")}
     ${pr.step1_end ? `<div class="line"><span><b>Step 1 first pass</b> · videos + UWorld</span><span class="min">done ~${dshort(pr.step1_end)}</span></div>` : ""}
@@ -653,6 +654,22 @@ function timeCard(v){
     <div class="dd">${rl.sec_per_review ? `Anki's FSRS due dates (learning + up to ${rl.backlog_days} days overdue), at your real ${rl.sec_per_review} s a card${rl.feed_time ? ", counted at " + esc(rl.feed_time.slice(11)) : ""}. The plan keeps ~${hm(rl.min || 0)} a day for reviews. ` : "No due forecast yet: the plan keeps 1 h a day for reviews. "}${rl.backlog ? `${rl.backlog} cards overdue longer are the old backlog: not planned as daily reviews.` : ""}</div>
     ${rl.next7 && rl.next7.length ? `<div class="dd" style="margin-top:4px">Next days: ${rl.next7.map(x => `${x.wd} ${x.cards}`).join(" · ")}</div>` : ""}
     <div class="dd" style="margin-top:8px">${lh ? `The plan sizes your days to ${lh.hours} h: your real average over the last ${lh.days} study days.` : "The plan uses the hours set by hand until 5 real study days are on record."}${r.capacity_mode === "fixed" ? " (Set to fixed hours.)" : ""}</div></div>`;
+}
+function phaseCard(v){
+  const p = v.phase_box; if (!p) return "";
+  const n = p.now, pc = (c, s) => c + s ? Math.round(100 * s / (c + s)) : 0;
+  const split = (lbl, x) => `<div class="line" style="margin-top:8px"><span>${lbl}</span><b>College ${hm(x.college)} · Step 1 ${hm(x.step1)}</b></div>
+    <div class="bar" style="display:flex;height:9px"><i style="width:${100 - pc(x.college, x.step1)}%;background:var(--acc);border-radius:0"></i><i style="width:${pc(x.college, x.step1)}%;background:var(--pur);border-radius:0"></i></div>`;
+  const what = ph => ph.revision ? "revision only · Step 1 reviews, no new Step 1"
+    : ph.weak_uw_only ? `Step 1 ~${ph.step1_pct}%: short UWorld blocks of weak subjects only` : `Step 1 ~${ph.step1_pct}% of new study`;
+  return `<div class="card g-bb"><div class="line"><b>🧩 ${n ? esc(n.name) : "After the college exam"}</b><span class="min">${n ? (n.upcoming ? `starts ${dshort(n.from)}` : `${dshort(n.from)} – ${dshort(n.to)}`) : "Step 1 full time"}</span></div>
+    <div class="dd" style="margin-top:4px">${n ? esc(what((p.phases || []).find(x => x.name === n.name) || {step1_pct: Math.round(100 * n.share), ...n})) : ""} · reviews always come first, on top</div>
+    ${split("Today (planned)", p.today)}${split("This week (planned)", p.week)}
+    <div class="dd" style="margin-top:4px">Purple = Step 1 (B&B + UWorld), red = college topics. New work only; reviews are extra.</div>
+    ${p.change ? `<div class="dd" style="margin-top:8px;font-weight:800;color:var(--gc)">↻ ${esc(p.change)}</div>` : ""}
+    <div class="grp g-bb" style="margin-top:12px">THE PLAN TO 28 FEB</div>
+    ${(p.phases || []).map(x => `<div class="goal ${n && n.name === x.name ? "ok" : ""}"><span>${n && n.name === x.name ? "▶" : "○"} ${esc(x.name)} <span class="min">${dshort(x.from)}–${dshort(x.to)}</span></span><span class="min">${esc(what(x))}</span></div>`).join("")}
+    <div class="dd" style="margin-top:8px">Re-checked every night so college ends by ${dshort(p.college_by)}: behind on college lowers Step 1's share for the next days, ahead gives it back.</div></div>`;
 }
 function forecastCard(v){
   const f = v.forecast_box; if (!f || !f.college_end) return "";
