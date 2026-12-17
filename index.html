@@ -95,6 +95,25 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,S
 .cal rect.l3{fill:var(--acc);opacity:.76} .cal rect.l4{fill:var(--acc)} .cal rect.today{stroke:var(--tx);stroke-width:1.2}
 .legend{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--mut);font-weight:700}
 .legend i{width:10px;height:10px;border-radius:2.5px;display:inline-block}
+/* 18 Dec 2026: mentor note, real vs planned, review load, forecast, evening check-in (local only) */
+.mentor{border-left:5px solid var(--acc);background:var(--nowbg)}
+.mentor .txt{font-size:14.5px;line-height:1.5;margin-top:4px;white-space:pre-line}
+.priv{font-size:10.5px;font-weight:800;color:var(--mut);letter-spacing:.04em}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.seg button{border:1px solid var(--line);background:var(--chip);color:var(--tx);font-weight:800;font-size:13px;padding:7px 11px;border-radius:999px;cursor:pointer}
+.seg button.on{background:linear-gradient(120deg,var(--a1),var(--a2));color:var(--btntx);border-color:transparent}
+.frow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.frow:last-of-type{border-bottom:0}
+.frow input{width:76px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-weight:800;font-size:14px;text-align:right}
+.fnote{width:100%;min-height:64px;margin-top:8px;padding:9px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;font-size:14px;resize:vertical}
+.btn{margin-top:10px;width:100%;border:0;border-radius:12px;padding:11px;font-weight:900;font-size:15px;cursor:pointer;background:linear-gradient(120deg,var(--a1),var(--a2));color:var(--btntx)}
+.btn:disabled{opacity:.5;cursor:wait}
+.wk{display:flex;gap:5px;align-items:flex-end;height:92px;margin-top:8px}
+.wk div{flex:1;text-align:center;font-size:10.5px;color:var(--mut);font-weight:700}
+.wk .bars{display:flex;gap:2px;align-items:flex-end;height:62px;justify-content:center}
+.wk .bars i{display:block;width:9px;border-radius:4px 4px 1px 1px}
+.wk .bars i.p{background:var(--ring)} .wk .bars i.r{background:var(--gc,var(--acc))}
+.big2{font-size:24px;font-weight:900}
 </style>
 </head>
 <body data-theme="Youssef">
@@ -495,11 +514,17 @@ function render(v){
   $("list").innerHTML = html;
   if (ciHtml) $("load").insertAdjacentHTML("afterbegin", ciHtml);
   if (pv) { foot(v); return; }
+  // 18 Dec 2026: mentor note on top, real time after the summary, the evening check-in under the list
+  if (!ONLINE){
+    $("load").insertAdjacentHTML("afterbegin", mentorCard(v));
+    $("load").insertAdjacentHTML("beforeend", timeCard(v));
+    $("list").insertAdjacentHTML("beforeend", daylogCard(v));
+  }
 
   // road to exam
   const pr = v.progress, rw = pr.revision_weeks;
   const cp = Math.round(100 * pr.cardio_done / pr.cardio_total);
-  $("prog").innerHTML = `<div class="card"><div class="h">Road to the exam · ${dshort(pr.exam)}</div>
+  $("prog").innerHTML = forecastCard(v) + `<div class="card"><div class="h">Road to the exam · ${dshort(pr.exam)}</div>
     ${pr.systems.map((s, i) => `<div class="line"><span><b>${esc(s.name)}</b>${i === 0 ? ` · ${pr.cardio_done}/${pr.cardio_total} topics` : s.pending ? " · topic list pending" : ""}</span><span class="min">done ~${dshort(s.end)}</span></div>
       ${i === 0 ? lbar(cp, `${cp}% of topics`) : s.units && s.done ? lbar(Math.round(100 * s.done / s.units), `${s.done}/${s.units}`) : lbar(0, "not started")}`).join("")}
     ${pr.step1_end ? `<div class="line"><span><b>Step 1 first pass</b> · videos + UWorld</span><span class="min">done ~${dshort(pr.step1_end)}</span></div>` : ""}
@@ -600,6 +625,104 @@ function studyChart(c){
      <div>${h.day === "today" ? "Today" : days[new Date(h.day + "T12:00").getDay()]}</div></div>`).join("")}</div>
    <div class="dd" style="margin-top:8px">Hours studied per day: Anki time + First Aid/videos you ticked (faded bars: Anki only, before tracking started). Once 3 days are tracked, each day is sized to your typical day, not an ideal one.</div></div>`;
 }
+
+// ---------- 18 Dec 2026: the mentor's side of the page (local copy only: these fields are never published)
+const TYPE_LABEL = {normal: "Normal", light: "Light / tired", rest: "Rest", family: "Family", sick: "Sick / urgent"};
+function mentorCard(v){
+  const m = v.mentor; if (!m || !m.text) return "";
+  return `<div class="card mentor"><div class="line"><b>🧭 From your mentor</b><span class="priv">${m.date ? esc(dshort(m.date)) + " · " : ""}PRIVATE</span></div>
+    <div class="txt">${esc(m.text)}</div></div>`;
+}
+function timeCard(v){
+  const r = v.realtime; if (!r) return "";
+  const t = r.today, pct = t.planned ? Math.round(100 * t.real / t.planned) : 0;
+  const wkMax = Math.max(60, ...r.week.map(d => Math.max(d.real || 0, d.planned || 0)));
+  const rl = v.review_load || {};
+  const src = t.source === "check-in" ? "with your check-in" : "Anki + ticked tasks at their estimate";
+  const lh = r.learned;
+  return `<div class="card g-rev"><div class="line"><b>⏱ Real vs planned</b><span class="priv">PRIVATE</span></div>
+    <div class="line" style="margin-top:6px"><span>Today so far</span><b>${hm(t.real)} of ${hm(t.planned)}</b></div>
+    ${lbar(Math.min(100, pct), `${pct}% · Anki ${hm(t.anki)} · tasks ${hm(t.tasks)}${t.extra ? " · extra " + hm(t.extra) : ""} (${src})`)}
+    <div class="line" style="margin-top:10px"><span>This week</span><b>${hm(r.week_real)} of ${hm(r.week_planned_so_far)} so far</b></div>
+    <div class="wk">${r.week.map(d => `<div><div class="bars">
+        <i class="p" style="height:${Math.round(60 * (d.planned || 0) / wkMax)}px" title="planned ${hm(d.planned || 0)}"></i>
+        <i class="r" style="height:${Math.round(60 * (d.real || 0) / wkMax)}px" title="real ${hm(d.real || 0)}"></i></div>
+        <div>${d.wd}${d.type !== "normal" ? "<br>" + esc(d.type === "exam" ? "exam" : (TYPE_LABEL[d.type] || d.type).split(" ")[0].toLowerCase()) : ""}</div></div>`).join("")}</div>
+    <div class="dd">Grey = planned (new work + reviews), coloured = real. Days off never count as behind.</div>
+    <div class="line" style="margin-top:10px"><span>Reviews due today</span><b>${rl.cards != null ? `${rl.cards} cards${rl.cards_min != null ? " · ~" + hm(rl.cards_min) : ""}` : "~" + hm(rl.min || 0)}</b></div>
+    <div class="dd">${rl.sec_per_review ? `Anki's FSRS due dates (learning + up to ${rl.backlog_days} days overdue), at your real ${rl.sec_per_review} s a card${rl.feed_time ? ", counted at " + esc(rl.feed_time.slice(11)) : ""}. The plan keeps ~${hm(rl.min || 0)} a day for reviews. ` : "No due forecast yet: the plan keeps 1 h a day for reviews. "}${rl.backlog ? `${rl.backlog} cards overdue longer are the old backlog: not planned as daily reviews.` : ""}</div>
+    ${rl.next7 && rl.next7.length ? `<div class="dd" style="margin-top:4px">Next days: ${rl.next7.map(x => `${x.wd} ${x.cards}`).join(" · ")}</div>` : ""}
+    <div class="dd" style="margin-top:8px">${lh ? `The plan sizes your days to ${lh.hours} h: your real average over the last ${lh.days} study days.` : "The plan uses the hours set by hand until 5 real study days are on record."}${r.capacity_mode === "fixed" ? " (Set to fixed hours.)" : ""}</div></div>`;
+}
+function forecastCard(v){
+  const f = v.forecast_box; if (!f || !f.college_end) return "";
+  const rd = f.revision_days, goal = f.revision_goal || 14, ok = rd != null && rd >= goal;
+  const uwLate = f.uworld_end && f.uworld_end > f.exam;
+  return `<div class="card ${ok ? "g-body" : "g-left"}"><div class="h">📅 Forecast · exam ${dshort(f.exam)}</div>
+    <div class="line"><span>Revision days before the exam</span><span class="big2 ${ok ? "ok" : "bad"}">${rd}${ok ? " ✓" : " ⚠"}</span></div>
+    <div class="dd">Last college topic ~${dshort(f.college_end)} · goal ${goal} days for revision and the timed holdout papers</div>
+    <div class="line" style="margin-top:10px"><span>UWorld finishes</span><b class="${uwLate ? "bad" : "ok"}">~${dshort(f.uworld_end)}${uwLate ? " ⚠" : " ✓"}</b></div>
+    ${f.uw_blocks_after_exam ? `<div class="dd">${f.uw_blocks_after_exam} blocks fall after the college exam</div>` : ""}
+    ${f.advice && f.advice.length ? `<div class="grp g-new" style="margin-top:12px">WHAT YOUR MENTOR SUGGESTS</div>${f.advice.map(a => `<div class="dd" style="margin-top:5px">• ${esc(a)}</div>`).join("")}` : ""}
+    ${ONLINE ? "" : restPicker(f)}</div>`;
+}
+function restPicker(f){
+  const on = new Set(f.weekly_rest_days || []);
+  return `<div class="grp g-body" style="margin-top:12px">WEEKLY REST DAY<span class="gn">${on.size ? [...on].join(", ") : "none"}</span></div>
+    <div class="seg" id="rest">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => `<button data-rest="${d}" class="${on.has(d) ? "on" : ""}">${d}</button>`).join("")}</div>
+    <button class="btn" id="restsave" style="margin-top:0">Save rest day and re-plan both lists</button>
+    <div class="dd" style="margin-top:6px">No new topics, videos or UWorld on that weekday for either of you (reviews still show). Tap a day again to clear it.</div>`;
+}
+let FORM = null;
+function daylogCard(v){
+  const f = v.daylog_form; if (!f || ONLINE) return "";
+  if (!FORM || FORM.key !== P + f.day) FORM = {key: P + f.day, day: f.day, type: f.type, rows: f.tasks.map(t => ({...t})), extra: f.extra_min, note: f.note};
+  const forYest = FORM.day !== f.day;
+  const y = forYest ? (v.day_log || {})[FORM.day] || {} : null;
+  return `<div class="grp g-body">HOW WAS TODAY?<span class="gn">${f.saved && !forYest ? "saved " + esc((f.saved_at || "").slice(11)) : "private · this PC only"}</span></div>
+   <div class="card g-body" id="daylog">
+    <div class="seg" id="dlday"><button data-day="${f.day}" class="${forYest ? "" : "on"}">Today ${dshort(f.day)}</button><button data-day="${f.yesterday}" class="${forYest ? "on" : ""}">Yesterday${f.yesterday_saved ? " ✓" : ""}</button></div>
+    <div class="dd">What kind of day was it?</div>
+    <div class="seg" id="dltype">${f.types.map(t => `<button data-type="${t}" class="${(FORM.type || "normal") === t ? "on" : ""}">${TYPE_LABEL[t]}</button>`).join("")}</div>
+    ${forYest ? `<div class="dd">Yesterday's ticked tasks are already counted at their estimate. Add anything else below.</div>`
+      : FORM.rows.length ? `<div class="dd">Real minutes for what you ticked (filled with the estimate, change it):</div>
+      ${FORM.rows.map((t, i) => `<div class="frow"><span>${esc(t.title)}</span><input type="number" min="0" max="900" inputmode="numeric" data-row="${i}" value="${t.min}"></div>`).join("")}`
+      : `<div class="dd">No reading or video ticked yet today: Anki time is counted on its own.</div>`}
+    <div class="frow"><span>Extra study not on the list (min)</span><input type="number" min="0" max="900" inputmode="numeric" id="dlextra" value="${forYest ? (y.extra_min || 0) : FORM.extra || 0}"></div>
+    <textarea class="fnote" id="dlnote" maxlength="2000" placeholder="Anything your mentor should know (stays on this PC)">${esc(forYest ? (y.note || "") : FORM.note || "")}</textarea>
+    <button class="btn" id="dlsave">Save check-in</button>
+    <div class="dd" style="margin-top:6px">Rest, family and sick days are never "behind": the night check-in moves their work. A light/tired day makes your next day lighter.</div></div>`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b || !CUR || ONLINE) return;
+  if (b.dataset.type && b.closest("#dltype")){ FORM.type = b.dataset.type; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); return; }
+  if (b.dataset.day && b.closest("#dlday")){ FORM.day = b.dataset.day; const y = (CUR.day_log || {})[FORM.day]; if (FORM.day !== CUR.daylog_form.day) FORM.type = (y && y.type) || "normal"; else FORM.type = CUR.daylog_form.type; render(CUR); return; }
+  if (b.dataset.rest){ b.classList.toggle("on"); return; }
+  if (b.id === "restsave"){
+    const days = [...document.querySelectorAll("#rest button.on")].map(x => x.dataset.rest);
+    if (days.length > 2){ toast("Pick at most two rest days a week.", "bad"); return; }
+    b.disabled = true; b.textContent = "Re-planning both lists…"; BUSY++;
+    try { const j = await post("/api/weekly_rest", {p: P, days}); toast(`Weekly rest: ${days.join(", ") || "none"}. Both lists re-planned · ${j.revision_days} revision days before the exam.`, "warn"); }
+    catch(err){ toast(`Not saved. ${err.message}`, "bad"); }
+    BUSY--; load(); return;
+  }
+  if (b.id === "dlsave"){
+    const tasks = {};
+    if (FORM.day === CUR.daylog_form.day)
+      document.querySelectorAll("#daylog input[data-row]").forEach(inp => { const t = FORM.rows[+inp.dataset.row]; t.min = +inp.value || 0; tasks[t.id] = {min: t.min, title: t.title, est: t.est}; });
+    const body = {p: P, day: FORM.day, type: FORM.type || "normal", tasks, extra_min: +($("dlextra").value) || 0, note: $("dlnote").value};
+    b.disabled = true; BUSY++;
+    try { await post("/api/daylog", body); FORM.extra = body.extra_min; FORM.note = body.note; toast(`Check-in saved for ${dshort(FORM.day)}. Your mentor reads it tonight.`, "warn"); }
+    catch(err){ toast(`Check-in not saved. ${err.message}`, "bad"); }
+    BUSY--; FORM = null; load();
+  }
+});
+document.addEventListener("input", e => {
+  if (!FORM) return;
+  if (e.target.dataset && e.target.dataset.row != null) FORM.rows[+e.target.dataset.row].min = +e.target.value || 0;
+  if (e.target.id === "dlextra" && FORM.day === (CUR && CUR.daylog_form && CUR.daylog_form.day)) FORM.extra = +e.target.value || 0;
+  if (e.target.id === "dlnote" && FORM.day === (CUR && CUR.daylog_form && CUR.daylog_form.day)) FORM.note = e.target.value;
+});
 if (ONLINE && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 window.addEventListener("online", async () => {
   if (!ONLINE) return;
@@ -610,7 +733,9 @@ window.addEventListener("online", async () => {
 paint(); load();
 // refresh every minute, but not while a tap is saving (it used to repaint the old state over a fresh tick),
 // and right away when the phone/tab comes back to the page
-setInterval(() => { if (!BUSY && !document.hidden) load(); }, 60000);
+// 18 Dec 2026: never while typing in the evening check-in (a refresh would wipe the cursor)
+const typing = () => document.activeElement && document.activeElement.closest && document.activeElement.closest("#daylog");
+setInterval(() => { if (!BUSY && !document.hidden && !typing()) load(); }, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !BUSY) load(); });
 </script>
 </body>
