@@ -261,6 +261,21 @@ details.sub>summary{list-style:none;cursor:pointer;color:var(--mut);font-size:13
  body[data-look=aurora] #list:has(.task)>:not(.task){grid-column:1/-1}
  body[data-look=aurora] aside #load .card:first-child{margin-top:0}
 }
+/* 18 Dec 2026 (Youssef: "make it a little bit colorful... the bars"): each section has its own colour on its
+   cards, bars, checkboxes, counts and heading dot. Colours come from the section class the script already writes. */
+body[data-look=aurora][data-theme=Youssef]{--carry:#7cc4ff}
+body[data-look=aurora][data-theme=Pookie]{--carry:#1d66b3}
+.g-end{--gc:var(--carry,var(--gry))}
+body[data-look=aurora] .grp{color:color-mix(in srgb,var(--gc) 55%,var(--tx))}
+body[data-look=aurora] .grp:before{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 3px color-mix(in srgb,var(--gc) 22%,transparent)}
+body[data-look=aurora] .task{border-left:3px solid var(--gc);background:linear-gradient(100deg,color-mix(in srgb,var(--gc) 13%,var(--card)),var(--card) 70%)}
+body[data-look=aurora] .task .ck{border-color:color-mix(in srgb,var(--gc) 75%,transparent)}
+body[data-look=aurora] .task .bar{background:color-mix(in srgb,var(--gc) 16%,transparent)}
+body[data-look=aurora] .task .bar i{background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 65%,var(--tx) 0%),var(--gc));box-shadow:0 0 10px color-mix(in srgb,var(--gc) 45%,transparent)}
+body[data-look=aurora] .task .cnt{color:var(--gc)}
+body[data-look=aurora] .task.done{background:transparent;border-left-color:color-mix(in srgb,var(--gc) 40%,transparent)}
+body[data-look=aurora] .task.skip{border-left-color:var(--red)}
+body[data-look=aurora] .ring{background:conic-gradient(var(--acc) 0,var(--pur) calc(var(--p)*1%),var(--ring) 0)}
 /* the narrow PC side column: long lines wrap instead of squeezing */
 .layout>aside .line{flex-wrap:wrap;row-gap:2px}
 details.more>summary{flex-wrap:nowrap}
