@@ -494,6 +494,7 @@ function render(v){
   if (pv) { foot(v); return; }
   // 4. evening check-in (PC only)
   if (!ONLINE) $("list").insertAdjacentHTML("beforeend", daylogCard(v));
+  else if (!pv) $("list").insertAdjacentHTML("beforeend", onlineFormCard(v));
 
   // one line each for the phase and the forecast, then everything else under "More"
   $("prog").innerHTML = phaseLine(v) + forecastLine(v)
@@ -679,6 +680,16 @@ function restPicker(f){
 }
 const WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 let FORM = null;
+// 18 Dec 2026 (Youssef: "the evening form shows on the PC but not on the phone"): the phone opens the online copy,
+// and the form is never on it, so the check-in (day type, load, minutes, notes) stays off GitHub. Point to the PC copy.
+function onlineFormCard(v){
+  const u = v.lan_url;
+  return `<div class="grp g-body">HOW WAS TODAY?</div>
+   <div class="card g-body" id="daylog-online">
+    <div class="dd">The evening form opens on the PC copy, so your minutes and notes stay off the internet.</div>
+    ${u ? `<div class="dd">On home Wi-Fi, open <a href="${esc(u)}?p=${encodeURIComponent(P)}" style="font-weight:800">${esc(u.replace(/^http:\/\//, "").replace(/\/$/, ""))}</a> and fill it in there.</div>` : `<div class="dd">On home Wi-Fi, open the PC's address (the mentor shows it on the PC).</div>`}
+   </div>`;
+}
 function daylogCard(v){
   const f = v.daylog_form; if (!f || ONLINE) return "";
   if (!FORM || FORM.key !== P + f.day) FORM = {key: P + f.day, day: f.day, type: f.type, load: f.load || "just_right", rows: f.tasks.map(t => ({...t})), extra: f.extra_min, note: f.note};
