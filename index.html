@@ -105,6 +105,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,S
 .seg button.on{background:linear-gradient(120deg,var(--a1),var(--a2));color:var(--btntx);border-color:transparent}
 .frow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .frow:last-of-type{border-bottom:0}
+.frow input.u{width:58px;padding:2px 6px;font-size:12px;margin-top:3px}
 .frow input{width:76px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-weight:800;font-size:14px;text-align:right}
 .fnote{width:100%;min-height:64px;margin-top:8px;padding:9px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;font-size:14px;resize:vertical}
 .btn{margin-top:10px;width:100%;border:0;border-radius:12px;padding:11px;font-weight:900;font-size:15px;cursor:pointer;background:linear-gradient(120deg,var(--a1),var(--a2));color:var(--btntx)}
@@ -611,7 +612,8 @@ function studyChart(c){
 }
 
 // ---------- 18 Dec 2026: the mentor's side of the page (local copy only: these fields are never published)
-const TYPE_LABEL = {normal: "Normal", light: "Light / tired", rest: "Rest", family: "Family", sick: "Sick / urgent"};
+const TYPE_LABEL = {normal: "Normal", rest: "Rest", family: "Family", sick: "Sick / urgent", light: "Normal"};
+const LOAD_LABEL = {light: "Light", just_right: "Just right", heavy: "Heavy"};
 function mentorCard(v){
   const m = v.mentor; if (!m || !m.text) return "";
   return `<div class="card mentor"><div class="line"><b>🧭 From your mentor</b><span class="priv">${m.date ? esc(dshort(m.date)) : ""}</span></div>
@@ -629,7 +631,7 @@ function timeCard(v){
     <div class="wk">${r.week.map(d => `<div><div class="bars">
         <i class="p" style="height:${Math.round(60 * (d.planned || 0) / wkMax)}px" title="planned ${hm(d.planned || 0)}"></i>
         <i class="r" style="height:${Math.round(60 * (d.real || 0) / wkMax)}px" title="real ${hm(d.real || 0)}"></i></div>
-        <div>${d.wd}${d.type !== "normal" ? "<br>" + esc(d.type === "exam" ? "exam" : (TYPE_LABEL[d.type] || d.type).split(" ")[0].toLowerCase()) : ""}</div></div>`).join("")}</div>
+        <div>${d.wd}${d.type !== "normal" && d.type !== "light" ? "<br>" + esc(d.type === "exam" ? "exam" : (TYPE_LABEL[d.type] || d.type).split(" ")[0].toLowerCase()) : ""}</div></div>`).join("")}</div>
     <div class="dd">Grey = planned, coloured = real.</div>
     ${rl.next7 && rl.next7.length ? `<div class="line" style="margin-top:10px"><span>Reviews next days</span></div><div class="dd">${rl.next7.map(x => `${x.wd} ${x.cards}`).join(" · ")}</div>` : ""}
     ${rl.backlog ? `<div class="dd" style="margin-top:4px">Old overdue backlog: ${rl.backlog} cards (not in the daily plan)</div>` : ""}
@@ -661,36 +663,58 @@ function forecastLine(v){
     ${f.advice && f.advice.length ? `<div class="h" style="margin-top:10px">Suggestions</div>${f.advice.map(a => `<div class="dd" style="margin-top:4px">• ${esc(a)}</div>`).join("")}` : ""}
     ${ONLINE ? "" : restPicker(f)}`);
 }
+// 18 Dec 2026 (Youssef): the rest day is picked week by week; a fixed weekly rest day stays possible but is off
 function restPicker(f){
-  const on = new Set(f.weekly_rest_days || []);
-  return `<div class="h" style="margin-top:12px">Weekly rest day <span class="min">${on.size ? [...on].join(", ") : "none"}</span></div>
-    <div class="seg" id="rest">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => `<button data-rest="${d}" class="${on.has(d) ? "on" : ""}">${d}</button>`).join("")}</div>
-    <button class="btn" id="restsave" style="margin-top:0">Save rest day</button>
-    <div class="dd" style="margin-top:6px">No new work that day for either of you; reviews still show. Tap again to clear.</div>`;
+  const rd = new Set(f.rest_days || []), wk = new Set(f.weekly_rest_days || []);
+  const days = f.week_days || [];
+  return `<div class="h" style="margin-top:12px">Rest day this week <span class="min">${rd.size ? [...rd].map(dshort).join(", ") : "none picked"}</span></div>
+    <div class="seg" id="restday">${days.map(k => `<button data-restday="${k}" class="${rd.has(k) ? "on" : ""}">${WD[new Date(k + "T12:00").getDay()]} ${+k.slice(8)}</button>`).join("")}</div>
+    <div class="dd" style="margin-top:6px">Tap a day to make it a day off for both of you (tap again to undo). Its work moves to the next study days; reviews still show.</div>
+    <details class="sub" data-k="weekly"${OPEN.has("weekly") ? " open" : ""}><summary>Fixed weekly rest day: ${wk.size ? [...wk].join(", ") : "off"}</summary>
+    <div class="seg" id="rest">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => `<button data-rest="${d}" class="${wk.has(d) ? "on" : ""}">${d}</button>`).join("")}</div>
+    <button class="btn" id="restsave" style="margin-top:0">Save weekly rest day</button>
+    <div class="dd" style="margin-top:6px">Only if you want the same day off every week. Leave all off to pick week by week above.</div></details>`;
 }
+const WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 let FORM = null;
 function daylogCard(v){
   const f = v.daylog_form; if (!f || ONLINE) return "";
-  if (!FORM || FORM.key !== P + f.day) FORM = {key: P + f.day, day: f.day, type: f.type, rows: f.tasks.map(t => ({...t})), extra: f.extra_min, note: f.note};
+  if (!FORM || FORM.key !== P + f.day) FORM = {key: P + f.day, day: f.day, type: f.type, load: f.load || "just_right", rows: f.tasks.map(t => ({...t})), extra: f.extra_min, note: f.note};
   const forYest = FORM.day !== f.day;
   const y = forYest ? (v.day_log || {})[FORM.day] || {} : null;
-  return `<div class="grp g-body">HOW WAS TODAY?<span class="gn">${f.saved && !forYest ? "saved " + esc((f.saved_at || "").slice(11)) : ""}</span></div>
+  const ld = forYest ? (y.load || "just_right") : FORM.load;
+  // 18 Dec 2026: name the study day, also after midnight ("How was Thursday 17 Dec?")
+  return `<div class="grp g-body">HOW WAS ${esc((forYest ? WD[new Date(FORM.day + "T12:00").getDay()] + " " + dshort(FORM.day) : f.label).toUpperCase())}?<span class="gn">${f.saved && !forYest ? "saved " + esc((f.saved_at || "").slice(11)) : ""}</span></div>
    <div class="card g-body" id="daylog">
-    <div class="seg" id="dlday"><button data-day="${f.day}" class="${forYest ? "" : "on"}">Today ${dshort(f.day)}</button><button data-day="${f.yesterday}" class="${forYest ? "on" : ""}">Yesterday${f.yesterday_saved ? " ✓" : ""}</button></div>
+    ${f.closed && !forYest ? `<div class="dd">${esc(f.label)} is closed and the next study day is planned (see Tomorrow). You can still correct it here.</div>` : ""}
+    ${f.after_midnight && !forYest && !f.closed ? `<div class="dd">It's after midnight: this is still ${esc(f.label)}'s study night. Saving closes it and plans the next day.</div>` : ""}
+    <div class="seg" id="dlday"><button data-day="${f.day}" class="${forYest ? "" : "on"}">${esc(f.label.split(" ")[0])} (this study day)</button><button data-day="${f.yesterday}" class="${forYest ? "on" : ""}">${esc(f.yesterday_label)}${f.yesterday_saved ? " ✓" : ""}</button></div>
     <div class="dd">What kind of day?</div>
     <div class="seg" id="dltype">${f.types.map(t => `<button data-type="${t}" class="${(FORM.type || "normal") === t ? "on" : ""}">${TYPE_LABEL[t]}</button>`).join("")}</div>
+    <div class="dd">How did the day's checklist feel?</div>
+    <div class="seg" id="dlload">${(f.loads || ["light","just_right","heavy"]).map(t => `<button data-load="${t}" class="${ld === t ? "on" : ""}">${LOAD_LABEL[t]}</button>`).join("")}</div>
+    <div class="dd" style="margin-top:-2px">Light: finished it, could have done more. Heavy: it felt heavy, maybe not finished. This is how it felt, not how much you did: your minutes and ticks say that.</div>
     ${forYest ? `<div class="dd">Ticked tasks already count. Add anything extra.</div>`
-      : FORM.rows.length ? `<div class="dd">Minutes spent (change if different):</div>
-      ${FORM.rows.map((t, i) => `<div class="frow"><span>${esc(t.title)}</span><input type="number" min="0" max="900" inputmode="numeric" data-row="${i}" value="${t.min}"></div>`).join("")}`
-      : `<div class="dd">Nothing to time yet. Anki time counts by itself.</div>`}
+      : FORM.rows.length ? `<div class="dd">What you ticked today: real minutes (change if different)</div>
+      ${FORM.rows.map((t, i) => `<div class="frow"><span>${esc(t.title)}${t.unit_label ? `<br><span class="min">${t.unit_label}: <input class="u" type="number" min="0" max="900" inputmode="numeric" data-unit="${i}" value="${t.units ?? ""}"></span>` : ""}</span><input type="number" min="0" max="900" inputmode="numeric" data-row="${i}" value="${t.min}"></div>`).join("")}`
+      : `<div class="dd">Nothing ticked yet. Anki time counts by itself.</div>`}
     <div class="frow"><span>Extra study (min)</span><input type="number" min="0" max="900" inputmode="numeric" id="dlextra" value="${forYest ? (y.extra_min || 0) : FORM.extra || 0}"></div>
     <textarea class="fnote" id="dlnote" maxlength="2000" placeholder="Note for your mentor (optional, stays on this PC)">${esc(forYest ? (y.note || "") : FORM.note || "")}</textarea>
-    <button class="btn" id="dlsave">Save</button></div>`;
+    <button class="btn" id="dlsave">${forYest || f.closed ? "Save" : "Save and close " + esc(f.label.split(" ")[0])}</button></div>`;
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b || !CUR || ONLINE) return;
   if (b.dataset.type && b.closest("#dltype")){ FORM.type = b.dataset.type; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); return; }
-  if (b.dataset.day && b.closest("#dlday")){ FORM.day = b.dataset.day; const y = (CUR.day_log || {})[FORM.day]; if (FORM.day !== CUR.daylog_form.day) FORM.type = (y && y.type) || "normal"; else FORM.type = CUR.daylog_form.type; render(CUR); return; }
+  if (b.dataset.load && b.closest("#dlload")){ FORM.load = b.dataset.load; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); return; }
+  if (b.dataset.day && b.closest("#dlday")){ FORM.day = b.dataset.day; const y = (CUR.day_log || {})[FORM.day]; if (FORM.day !== CUR.daylog_form.day){ FORM.type = (y && y.type) || "normal"; if (FORM.type === "light") FORM.type = "normal"; FORM.load = (y && y.load) || "just_right"; } else { FORM.type = CUR.daylog_form.type; FORM.load = CUR.daylog_form.load || "just_right"; } render(CUR); return; }
+  if (b.dataset.restday){
+    const on = !b.classList.contains("on"), k = b.dataset.restday;
+    if (on && !confirm(`Make ${dshort(k)} a day off for both of you? Its work moves to the next study days.`)) return;
+    b.disabled = true; BUSY++;
+    try { const j = await post("/api/rest_day", {p: P, day: k, on}); toast(`${dshort(k)} is ${on ? "a rest day" : "a study day again"}. Both plans updated · ${j.revision_days} revision days.`, "warn"); }
+    catch(err){ toast(`Not changed. ${err.message}`, "bad"); }
+    BUSY--; load(); return;
+  }
   if (b.dataset.rest){ b.classList.toggle("on"); return; }
   if (b.id === "restsave"){
     const days = [...document.querySelectorAll("#rest button.on")].map(x => x.dataset.rest);
@@ -703,10 +727,15 @@ document.addEventListener("click", async e => {
   if (b.id === "dlsave"){
     const tasks = {};
     if (FORM.day === CUR.daylog_form.day)
-      document.querySelectorAll("#daylog input[data-row]").forEach(inp => { const t = FORM.rows[+inp.dataset.row]; t.min = +inp.value || 0; tasks[t.id] = {min: t.min, title: t.title, est: t.est}; });
-    const body = {p: P, day: FORM.day, type: FORM.type || "normal", tasks, extra_min: +($("dlextra").value) || 0, note: $("dlnote").value};
-    b.disabled = true; BUSY++;
-    try { await post("/api/daylog", body); FORM.extra = body.extra_min; FORM.note = body.note; toast(`Saved for ${dshort(FORM.day)}. Your mentor reads it tonight.`, "warn"); }
+      document.querySelectorAll("#daylog input[data-row]").forEach(inp => { const t = FORM.rows[+inp.dataset.row]; t.min = +inp.value || 0;
+        const u = document.querySelector(`#daylog input[data-unit="${inp.dataset.row}"]`); if (u) t.units = u.value === "" ? null : +u.value;
+        tasks[t.id] = {min: t.min, title: t.title, est: t.est, kind: t.kind, units: t.units}; });
+    const prev = FORM.day !== CUR.daylog_form.day ? (CUR.day_log || {})[FORM.day] : null;
+    if (prev && prev.tasks) Object.assign(tasks, prev.tasks);   // the day before: keep what was saved for it
+    const body = {p: P, day: FORM.day, type: FORM.type || "normal", load: FORM.load || "just_right", tasks, extra_min: +($("dlextra").value) || 0, note: $("dlnote").value};
+    b.disabled = true; b.textContent = "Saving and re-planning…"; BUSY++;
+    try { const j = await post("/api/daylog", body); FORM.extra = body.extra_min; FORM.note = body.note;
+      toast(j.closed ? `Saved. ${dshort(FORM.day)} is closed; ${j.next_label || "the next day"} is planned.` : `Saved for ${dshort(FORM.day)}.`, "warn"); }
     catch(err){ toast(`Check-in not saved. ${err.message}`, "bad"); }
     BUSY--; FORM = null; load();
   }
@@ -714,6 +743,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("input", e => {
   if (!FORM) return;
   if (e.target.dataset && e.target.dataset.row != null) FORM.rows[+e.target.dataset.row].min = +e.target.value || 0;
+  if (e.target.dataset && e.target.dataset.unit != null) FORM.rows[+e.target.dataset.unit].units = e.target.value === "" ? null : +e.target.value;
   if (e.target.id === "dlextra" && FORM.day === (CUR && CUR.daylog_form && CUR.daylog_form.day)) FORM.extra = +e.target.value || 0;
   if (e.target.id === "dlnote" && FORM.day === (CUR && CUR.daylog_form && CUR.daylog_form.day)) FORM.note = e.target.value;
 });
