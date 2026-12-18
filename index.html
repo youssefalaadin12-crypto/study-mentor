@@ -4,148 +4,298 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0a0909">
+<meta name="theme-color" content="#09080b">
 <title>Today · Study mentor</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* Youssef: obsidian + dark red */
-body[data-theme="Youssef"]{--bg:#0a0909;--card:#151213;--line:#2a1f21;--tx:#f1e9ea;--mut:#9c8b8e;--a1:#7a0f1d;--a2:#c0192f;--acc:#e0485c;
- --nowbg:linear-gradient(135deg,#3a0c14,#160809);--nowbd:#6b1724;--chip:#211a1b;--tabon:#2a0d12;--ckbd:#4a3a3c;
- --grn:#2fbf7f;--red:#ff5a6e;--amb:#f2b33d;--teal:#3fb8c9;--pur:#a77bf3;--org:#ff8a4c;--gry:#8a7b7d;--btntx:#fff;--ring:#2a1f21}
-/* Pookie: pink */
-body[data-theme="Pookie"]{--bg:#fff0f6;--card:#ffffff;--line:#f7cfe1;--tx:#4a1832;--mut:#a35f80;--a1:#ff4fa3;--a2:#ff9ccc;--acc:#e8338c;
- --nowbg:linear-gradient(135deg,#ffc6e1,#ffe9f4);--nowbd:#ff9ccc;--chip:#ffe3ef;--tabon:#ffd3e8;--ckbd:#e8a9c6;
- --grn:#1fa363;--red:#e0245e;--amb:#c77d00;--teal:#1597a8;--pur:#8e5bd8;--org:#e8682a;--gry:#a38a96;--btntx:#fff;--ring:#ffe3ef}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;padding:14px 14px 40px;max-width:720px;margin:auto;transition:background .2s}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.who{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
-.who button{border:0;background:none;color:var(--mut);font-weight:700;padding:7px 16px;border-radius:999px;font-size:14px;cursor:pointer}
-.who button.on{background:linear-gradient(120deg,var(--a1),var(--a2));color:var(--btntx)}
-.exam{font-weight:800;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--chip);color:var(--acc)}
-.banner{margin:12px 0 0;padding:12px 16px;border-radius:16px;background:linear-gradient(120deg,var(--a1),var(--a2));color:#fff}
-.banner .n{font-weight:900;font-size:20px}
-.banner .c{font-size:12.5px;opacity:.85;margin-top:2px}
-.tabs{display:flex;gap:6px;margin:12px 0 4px;overflow-x:auto}
-.tabs button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--mut);font-weight:700;padding:8px 10px;border-radius:11px;font-size:13.5px;white-space:nowrap;cursor:pointer}
-.tabs button.on{color:var(--tx);border-color:var(--acc);background:var(--tabon)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
-.sum{display:flex;align-items:center;gap:16px}
-.ring{flex:0 0 74px;height:74px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--ring) 0)}
-.ring b{width:58px;height:58px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:17px;font-weight:900}
-.sum .big{font-size:18px;font-weight:800}
-.sum .s{color:var(--mut);font-size:13px;margin-top:2px}
-.warn{color:var(--amb);font-size:13px;font-weight:700;margin-top:6px}
-.bar{height:7px;background:var(--chip);border-radius:9px;overflow:hidden;margin-top:7px}
-.bar i{display:block;height:100%;border-radius:9px;background:var(--gc,var(--acc));transition:width .4s}
-.now{margin:12px 0;padding:16px;border-radius:18px;background:var(--nowbg);border:1px solid var(--nowbd)}
-.now .lbl{color:var(--acc);font-weight:900;font-size:11.5px;letter-spacing:.08em}
-.now .t{font-size:21px;font-weight:900;margin:4px 0 2px}
-.now .d{color:var(--mut);font-size:13.5px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.chip{font-size:12.5px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--chip);color:var(--tx)}
-.grp{display:flex;align-items:center;gap:8px;margin:18px 0 4px;font-size:12px;font-weight:900;letter-spacing:.06em;color:var(--gc)}
-.grp:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--gc)}
-.grp .gn{margin-left:auto;color:var(--mut);font-weight:700;letter-spacing:0}
-.task{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gc);border-radius:14px;padding:11px 12px;margin:7px 0}
-.task.done{opacity:.45}
-.task.done .tt{text-decoration:line-through}
-.task .body{flex:1;min-width:0}
-.ck{flex:0 0 30px;height:30px;border-radius:10px;border:2px solid var(--ckbd);background:none;color:#fff;font-weight:900;font-size:16px;cursor:pointer}
-.task.done .ck{background:var(--grn);border-color:var(--grn)}
-.x{width:26px;height:26px;border-radius:8px;border:1.5px solid var(--ckbd);background:none;color:var(--red);font-weight:900;font-size:12px;cursor:pointer;margin-top:4px;opacity:.7}
-.task.skip{border-color:var(--red);border-left-color:var(--red)}
-.task.skip .x{background:var(--red);border-color:var(--red);color:#fff;opacity:1}
-.skipnote{color:var(--red);font-size:12px;font-weight:800;margin-top:3px}
-.tt{font-weight:800}
-.dd{color:var(--mut);font-size:13px;margin-top:1px}
-.auto{display:inline-block;font-size:10.5px;font-weight:800;color:var(--gc);margin-left:6px;vertical-align:1px}
-.pr{display:flex;align-items:center;gap:8px}
-.pr .bar{flex:1}
-.pr span{font-size:11.5px;color:var(--mut);font-weight:700;margin-top:7px;white-space:nowrap}
-.meta{text-align:right;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end}
-.cnt{font-weight:900;font-size:18px;color:var(--gc)}
-.min{color:var(--mut);font-size:12px}
-.pv{background:var(--chip);border-radius:12px;padding:9px 12px;margin:10px 0;color:var(--mut);font-size:13px;font-weight:700}
-.err{background:var(--chip);border:1px solid var(--red);color:var(--red);border-radius:12px;padding:12px;margin:12px 0;font-weight:700}
-.line{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px}
-.line + .line,.line + .bar + .line{margin-top:10px}
+/* Study Mentor · Aurora look (base.css + aurora.css). Needs <body data-look="aurora">. */
+/* Study Mentor v2 · shared component rules. Each direction (studio / journal / aurora) sets the
+   variables and the page layout in its own file. Class names and ids are the ones the page script writes. */
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:15.5px/1.5 var(--fb);font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+b,strong{font-weight:650}
+
+.brand{display:flex;align-items:center;gap:10px;font:700 16px/1 var(--fd);letter-spacing:-.01em}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--btnbg);color:var(--btntx);flex:none}
+.brand .logo svg{width:18px;height:18px}
+.who{display:flex;background:var(--chip);border:1px solid var(--line);border-radius:var(--r2);padding:3px}
+.who button{flex:1;border:0;background:none;color:var(--mut);font-weight:600;padding:8px 14px;min-height:38px;border-radius:calc(var(--r2) - 3px);font-size:14px;transition:background .15s,color .15s}
+.who button.on{background:var(--btnbg);color:var(--btntx)}
+.exam{font-weight:600;font-size:13px;padding:7px 12px;border-radius:999px;background:var(--accbg);color:var(--acc);white-space:nowrap}
+.banner .n{font:var(--titlew) var(--titles)/1.02 var(--fd);letter-spacing:var(--titlet)}
+.banner .c{font-size:15px;color:var(--mut);margin-top:8px}
+.tabs button{border:0;background:none;color:var(--mut);font-weight:600;font-size:14px;white-space:nowrap;min-height:44px}
+.tabs button.on{color:var(--acc)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:12px 0;box-shadow:var(--shadow)}
+.h{font:650 16px/1.3 var(--fd);margin-bottom:8px}
+.dd{color:var(--mut);font-size:13.5px;margin-top:2px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}
+.line + .line,.line + .bar + .line,.line + .pr + .line{margin-top:12px}
 .ok{color:var(--grn)} .bad{color:var(--amb)}
-.goal{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.foot{color:var(--faint);font-size:12px;margin:24px 0 0;text-align:center}
+.pv{background:var(--chip);border-radius:var(--r2);padding:10px 12px;margin:12px 0;color:var(--mut);font-size:13.5px}
+.err{background:color-mix(in srgb,var(--red) 10%,var(--card));border:1px solid color-mix(in srgb,var(--red) 45%,transparent);color:var(--red);border-radius:var(--r2);padding:12px 14px;margin:12px 0;font-weight:600;font-size:14px}
+
+#load{display:flex;flex-direction:column}
+#load>.sum{order:-1}
+.sum{display:flex;align-items:center;gap:18px}
+.ring{flex:0 0 86px;height:86px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--ring) 0)}
+.ring b{width:70px;height:70px;border-radius:50%;background:var(--card);display:grid;place-items:center;font:700 20px var(--fn)}
+.sum .big{font:650 18px/1.25 var(--fd)}
+.sum .s{color:var(--mut);font-size:13.5px;margin-top:3px}
+.warn{color:var(--amb);font-size:13.5px;font-weight:600;margin-top:8px}
+.bar{height:6px;background:var(--chip);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--gc,var(--acc));transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.pr{display:flex;align-items:center;gap:10px}
+.pr .bar{flex:1}
+.pr span{font-size:12px;color:var(--mut);font-weight:500;margin-top:8px;white-space:nowrap}
+
+.now{margin:16px 0;padding:22px;border-radius:var(--r);background:var(--nowbg);border:1px solid var(--nowbd);box-shadow:var(--shadow);color:var(--nowtx,var(--tx))}
+.now .lbl{color:var(--nowacc,var(--acc));font-weight:650;font-size:13px;text-transform:lowercase}
+.now .lbl::first-letter{text-transform:uppercase}
+.now .t{font:var(--nowtw,700) clamp(24px,4.8vw,34px)/1.08 var(--fd);letter-spacing:-.02em;margin:8px 0 6px}
+.now .d{color:var(--nowmut,var(--mut));font-size:14.5px}
+.now .bar{background:color-mix(in srgb,currentColor 14%,transparent);height:8px;margin-top:14px}
+.now .bar i{background:var(--nowacc,var(--acc))}
+.now .pr span{color:var(--nowmut,var(--mut))}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chip{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--chip);color:var(--tx);border:1px solid var(--line)}
+.now .chip{background:color-mix(in srgb,currentColor 10%,transparent);border-color:color-mix(in srgb,currentColor 18%,transparent);color:inherit}
+
+.grp{display:flex;align-items:center;gap:8px;margin:24px 2px 6px;font-size:12px;font-weight:650;letter-spacing:.04em;color:var(--mut)}
+.grp:before{content:"";flex:none;width:8px;height:8px;border-radius:3px;background:var(--gc)}
+.grp .gn{margin-left:auto;color:var(--faint);font-weight:500;font-size:12.5px;letter-spacing:0}
+.task{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;margin:6px 0;transition:opacity .2s,border-color .2s,background .2s}
+.task.done{opacity:.5;background:transparent}
+.task.done .tt{text-decoration:line-through;text-decoration-color:var(--faint)}
+.task .body{flex:1;min-width:0}
+.ck{flex:0 0 28px;height:28px;border-radius:50%;border:1.75px solid var(--ckbd);background:none;color:#fff;font-weight:700;font-size:14px;line-height:1;display:grid;place-items:center;position:relative;transition:background .15s,border-color .15s}
+.ck:before,.x:before{content:"";position:absolute;inset:-8px}
+.ck:hover{border-color:var(--gc,var(--acc))}
+.task.done .ck{background:var(--grn);border-color:var(--grn)}
+.x{width:28px;height:28px;border-radius:8px;border:1px solid var(--line2);background:none;color:var(--mut);font-weight:600;font-size:12px;margin-top:6px;position:relative}
+.x:hover{color:var(--red);border-color:var(--red)}
+.task.skip{border-color:color-mix(in srgb,var(--red) 50%,transparent);background:color-mix(in srgb,var(--red) 6%,var(--card))}
+.task.skip .x{background:var(--red);border-color:var(--red);color:#fff}
+.skipnote{color:var(--red);font-size:12.5px;font-weight:600;margin-top:4px}
+.tt{font-weight:600;font-size:15px}
+.task .dd{font-size:13px}
+.auto{display:inline-block;font-size:11px;font-weight:600;color:var(--gc);background:color-mix(in srgb,var(--gc) 14%,transparent);padding:1px 7px;border-radius:99px;margin-left:8px;vertical-align:1px}
+.meta{text-align:right;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end}
+.cnt{font:700 19px/1.1 var(--fn);color:var(--tx)}
+.min{color:var(--mut);font-size:12.5px}
+.goal{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
 .goal:last-child{border-bottom:0}
 .goal.ok span:first-child{color:var(--grn)}
-.h{font-weight:900;font-size:15px;margin-bottom:6px}
-.foot{color:var(--mut);font-size:11.5px;margin-top:16px;text-align:center}
 .g-left{--gc:var(--amb)} .g-rev{--gc:var(--teal)} .g-new{--gc:var(--acc)} .g-bb{--gc:var(--pur)}
 .g-miss{--gc:var(--org)} .g-body{--gc:var(--grn)} .g-end{--gc:var(--gry)}
-.g-revision{--gc:var(--teal)}
-/* 11 Dec 2026: old-numbers state, unconfirmed auto tasks, save errors */
-.stale{border-color:var(--amb)} .stale .h{color:var(--amb)}
+.stale{border-color:color-mix(in srgb,var(--amb) 50%,transparent);background:color-mix(in srgb,var(--amb) 7%,var(--card))} .stale .h{color:var(--amb)}
 .task.unconf .ck{border-style:dashed;border-color:var(--amb);color:var(--amb)}
-.unote{color:var(--amb);font-size:12px;font-weight:700;margin-top:3px}
-.asof{color:var(--mut);font-size:10.5px;font-weight:700}
+.unote{color:var(--amb);font-size:12.5px;font-weight:500;margin-top:4px}
+.asof{color:var(--faint);font-size:11px;font-weight:500}
 .ck:disabled,.x:disabled{opacity:.5;cursor:wait}
-#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:min(92vw,680px);background:var(--card);border:1px solid var(--line);border-left:5px solid var(--amb);color:var(--tx);padding:11px 14px;border-radius:12px;font-size:13.5px;font-weight:700;box-shadow:0 8px 28px rgba(0,0,0,.3);display:none;z-index:9;cursor:pointer}
-#toast.show{display:block} #toast.bad{border-left-color:var(--red)}
-/* step 2: study calendar */
-.cal{width:100%;height:auto;display:block;margin-top:4px}
-.cal text{fill:var(--mut);font-size:9px;font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(92vw,620px);background:var(--card);border:1px solid var(--line2);color:var(--tx);padding:12px 16px;border-radius:12px;font-size:14px;font-weight:500;box-shadow:0 12px 32px rgba(0,0,0,.28);display:none;z-index:20;cursor:pointer}
+#toast:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amb);margin-right:10px;vertical-align:1px}
+#toast.show{display:block} #toast.bad:before{background:var(--red)}
+.cal{width:100%;max-width:760px;height:auto;display:block;margin-top:6px}
+.cal text{fill:var(--mut);font-size:9px;font-weight:500}
 .cal rect{rx:2.5;ry:2.5;cursor:pointer}
-.cal rect.l0{fill:var(--chip)} .cal rect.l1{fill:var(--acc);opacity:.3} .cal rect.l2{fill:var(--acc);opacity:.52}
-.cal rect.l3{fill:var(--acc);opacity:.76} .cal rect.l4{fill:var(--acc)} .cal rect.today{stroke:var(--tx);stroke-width:1.2}
-.legend{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--mut);font-weight:700}
+.cal rect.l0{fill:var(--chip)} .cal rect.l1{fill:var(--acc);opacity:.28} .cal rect.l2{fill:var(--acc);opacity:.5}
+.cal rect.l3{fill:var(--acc);opacity:.75} .cal rect.l4{fill:var(--acc)} .cal rect.today{stroke:var(--tx);stroke-width:1.2}
+.legend{display:flex;align-items:center;gap:3px;font-size:11.5px;color:var(--mut);font-weight:500}
 .legend i{width:10px;height:10px;border-radius:2.5px;display:inline-block}
-/* 18 Dec 2026: mentor note, real vs planned, review load, forecast, evening check-in (local only) */
-.mentor{border-left:5px solid var(--acc);background:var(--nowbg)}
-.mentor .txt{font-size:14.5px;line-height:1.5;margin-top:4px;white-space:pre-line}
-.priv{font-size:10.5px;font-weight:800;color:var(--mut);letter-spacing:.04em}
-.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
-.seg button{border:1px solid var(--line);background:var(--chip);color:var(--tx);font-weight:800;font-size:13px;padding:7px 11px;border-radius:999px;cursor:pointer}
-.seg button.on{background:linear-gradient(120deg,var(--a1),var(--a2));color:var(--btntx);border-color:transparent}
-.frow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+
+/* Dec 17-18 pieces (class names are suggestions for the live page's own elements) */
+.mnote{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin:16px 0 0;box-shadow:var(--shadow)}
+.mnote .av{flex:none;width:34px;height:34px;border-radius:10px;background:var(--accbg);color:var(--acc);display:grid;place-items:center}
+.mnote .av svg{width:18px;height:18px}
+.mnote .who2{font-size:13px;font-weight:650;color:var(--acc)}
+.mnote p{margin:2px 0 0;font-size:14.5px;line-height:1.55}
+.fl{display:flex;align-items:baseline;gap:10px;font-size:14px;padding:10px 0;border-top:1px solid var(--line)}
+.fl:first-of-type{border-top:0;padding-top:2px}
+.fl .k{flex:0 0 76px;color:var(--mut);font-size:13px}
+.fl .v{flex:1}
+.fl .v b{color:var(--acc)}
+.checkin .q{font-size:13.5px;color:var(--mut);font-weight:500;margin:14px 0 6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:var(--r2);border:1px solid var(--line2);background:var(--card);font-size:14px;font-weight:500;color:var(--tx)}
+.seg input:checked + span{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:650}
+.seg input:focus-visible + span{outline:2px solid var(--acc);outline-offset:2px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fields label{font-size:13px;color:var(--mut);font-weight:500}
+input[type=number],input[type=text],input[type=date],select,textarea{display:block;width:100%;margin-top:6px;min-height:44px;padding:10px 12px;font-size:16px;background:var(--field);border:1px solid var(--line2);border-radius:var(--r2);color:var(--tx)}
+textarea{min-height:76px;resize:vertical;line-height:1.45}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border:0;border-radius:var(--r2);background:var(--btnbg);color:var(--btntx);font-weight:650;font-size:15px;text-decoration:none}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:none;color:var(--tx);border:1px solid var(--line2)}
+.btn.wide{width:100%;margin-top:14px}
+details.more{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin:16px 0;box-shadow:var(--shadow)}
+details.more>summary{list-style:none;cursor:pointer;padding:14px 18px;font-weight:650;display:flex;align-items:center;justify-content:space-between;min-height:50px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary:after{content:"";width:8px;height:8px;border-right:1.75px solid var(--mut);border-bottom:1.75px solid var(--mut);transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+details.more[open]>summary:after{transform:rotate(-135deg)}
+details.more>.in{padding:0 18px 16px}
+details.more .card{box-shadow:none;margin:10px 0;border:0;padding:0;background:none}
+
+/* LAN address card (live site, Dec 18): give it class="card lancard" */
+.lancard .dd code,.lancard code{font-family:var(--fn,ui-monospace,monospace);font-size:13px;background:var(--accbg);color:var(--acc);padding:2px 6px;border-radius:6px}
+/* phone: one column, summary after the hero */
+.app{max-width:1320px;margin:0 auto}
+@media (max-width:1079px){
+ :where(.layout>main>*,.layout>aside>*){order:10}
+ .layout{display:flex;flex-direction:column}
+ .layout>main,.layout>aside{display:contents}
+ #err{order:1}#stale{order:2}#pend{order:3}.mnote{order:4}#now{order:5}#load{order:6}#list{order:7}#week{order:8}
+ .checkin,.checkin-online{order:9}.fcard,.lancard{order:10}.more{order:11}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Direction 3 · AURORA — immersive focus: a glowing hero band, a bold "Do this now" card, glass panels, a 2-column task grid on PC. */
+body[data-look=aurora]{--fd:"Plus Jakarta Sans","Inter",system-ui,sans-serif;--fb:"Plus Jakarta Sans","Inter",system-ui,sans-serif;--fn:"Plus Jakarta Sans","Inter",sans-serif;
+ --r:22px;--r2:14px;--titlew:800;--titles:clamp(32px,6vw,54px);--titlet:-.035em;--nowtx:#fff;--nowmut:rgba(255,255,255,.92);--nowacc:#fff}
+body[data-look=aurora][data-theme=Youssef]{color-scheme:dark;
+ --bg:#09080b;--glow:radial-gradient(900px 520px at 12% -8%,rgba(214,38,70,.55),transparent 62%),radial-gradient(760px 460px at 92% -4%,rgba(255,122,82,.28),transparent 60%),radial-gradient(700px 420px at 55% 18%,rgba(120,24,60,.35),transparent 70%);
+ --card:rgba(255,255,255,.055);--field:rgba(0,0,0,.3);--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);--tx:#fbf7f8;--mut:#bdb2b6;--faint:#9a8f93;
+ --acc:#ff6b80;--accbg:rgba(255,107,128,.15);--btnbg:#e02a45;--btntx:#fff;--chip:rgba(255,255,255,.07);--ckbd:rgba(255,255,255,.3);--ring:rgba(255,255,255,.1);
+ --nowbg:linear-gradient(135deg,#c61f3b 0%,#a1163a 55%,#6d0f2c 100%);--nowbd:rgba(255,255,255,.14);
+ --grn:#45dd96;--red:#ff7078;--amb:#ffc35c;--teal:#5fd3df;--pur:#bba4ff;--org:#ff9a66;--gry:#a0959a;--shadow:0 20px 50px rgba(0,0,0,.35)}
+body[data-look=aurora][data-theme=Pookie]{color-scheme:light;
+ --bg:#fff8fa;--glow:radial-gradient(900px 520px at 10% -8%,rgba(255,92,150,.38),transparent 62%),radial-gradient(760px 460px at 92% -4%,rgba(255,170,130,.42),transparent 60%),radial-gradient(700px 420px at 55% 20%,rgba(255,200,220,.5),transparent 70%);
+ --card:rgba(255,255,255,.72);--field:rgba(255,255,255,.85);--line:rgba(160,40,90,.12);--line2:rgba(160,40,90,.22);--tx:#2a0f1c;--mut:#7a4a60;--faint:#86566c;
+ --acc:#c81d64;--accbg:rgba(200,29,100,.1);--btnbg:#c81d64;--btntx:#fff;--chip:rgba(200,29,100,.07);--ckbd:rgba(120,40,80,.3);--ring:rgba(200,29,100,.12);
+ --nowbg:linear-gradient(135deg,#c41d63 0%,#ab1655 55%,#8a1043 100%);--nowbd:rgba(255,255,255,.4);
+ --grn:#178a52;--red:#cf2246;--amb:#975a00;--teal:#0c7a86;--pur:#6747cc;--org:#bd4f17;--gry:#8f7a86;--shadow:0 18px 44px rgba(150,30,80,.10)}
+body[data-look=aurora]{background:var(--glow),var(--bg);background-repeat:no-repeat;background-attachment:scroll}
+body[data-look=aurora] .app{padding:0 16px 112px}
+body[data-look=aurora] .card,body[data-look=aurora] .mnote,body[data-look=aurora] .task,body[data-look=aurora] details.more{backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
+body[data-look=aurora] .side{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 0 0}
+body[data-look=aurora] .side .brand{margin-right:auto}
+body[data-look=aurora] .top{display:contents}
+body[data-look=aurora] .exam{order:2;background:var(--card);border:1px solid var(--line);color:var(--tx);backdrop-filter:blur(12px)}
+body[data-look=aurora] .who{order:3;flex:1 1 100%;background:var(--card);border-radius:999px;backdrop-filter:blur(12px)}
+body[data-look=aurora] .who button{border-radius:999px}
+body[data-look=aurora] .head{padding:30px 0 6px;text-align:left}
+body[data-look=aurora] .banner .c{font-weight:500}
+body[data-look=aurora] .tabs{position:fixed;z-index:10;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:2px;padding:5px;border-radius:999px;background:color-mix(in srgb,var(--bg) 70%,transparent);border:1px solid var(--line2);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+body[data-look=aurora] .tabs button{flex:1;border-radius:999px;font-size:13px;padding:8px 4px}
+body[data-look=aurora] .tabs button.on{background:var(--btnbg);color:var(--btntx)}
+body[data-look=aurora] .now{padding:26px 24px;box-shadow:0 24px 60px color-mix(in srgb,var(--btnbg) 35%,transparent)}
+body[data-look=aurora] .now .t{font-weight:800;letter-spacing:-.03em}
+body[data-look=aurora] .now .lbl{font-weight:700;opacity:.9}
+body[data-look=aurora] .grp{color:var(--tx);font-weight:700}
+body[data-look=aurora] .task{padding:14px 16px}
+body[data-look=aurora] .ck{width:30px;height:30px;flex-basis:30px}
+body[data-look=aurora] .cnt{font-weight:800}
+body[data-look=aurora] .ring b{background:color-mix(in srgb,var(--bg) 80%,transparent);font-weight:800}
+body[data-look=aurora] .seg span{border-radius:999px}
+body[data-look=aurora] .btn{border-radius:999px}
+@media (min-width:1080px){
+ body[data-look=aurora] .app{padding:0 44px 48px}
+ body[data-look=aurora] .side{flex-wrap:nowrap;padding-top:24px}
+ body[data-look=aurora] .tabs{order:1;position:static;margin:0 auto;flex:none;box-shadow:none}
+ body[data-look=aurora] .tabs button{flex:none;padding:8px 18px;min-height:38px;font-size:14px}
+ body[data-look=aurora] .side .brand{margin-right:0;flex:1}
+ body[data-look=aurora] .who{order:2;flex:none}
+ body[data-look=aurora] .exam{order:3}
+ body[data-look=aurora] .head{padding:52px 0 10px}
+ body[data-look=aurora] .layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start}
+ body[data-look=aurora] #list:has(.task){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:stretch}
+ body[data-look=aurora] #list:has(.task) .grp{grid-column:1/-1}
+ body[data-look=aurora] #list:has(.task) .task{margin:6px 0}
+ body[data-look=aurora] #toast{bottom:24px}
+}
+/* ---- 18 Dec 2026 install: live pieces the Aurora package doesn't style (same variables, same look) ---- */
+.g-revision{--gc:var(--teal)}
+#toast.bad{border-color:color-mix(in srgb,var(--red) 45%,transparent)}
+.btn{width:100%;margin-top:14px}
+.btn:disabled{opacity:.5;cursor:wait;filter:none}
+/* mentor note: the live card keeps its markup; Aurora's .mnote look */
+.card.mentor{background:var(--card);border-left:3px solid var(--acc)}
+.mentor .line b{color:var(--acc);font-weight:650;font-size:13px}
+.mentor .txt{font-size:14.5px;line-height:1.55;margin-top:6px;white-space:pre-line}
+.priv{font-size:11px;font-weight:500;color:var(--faint)}
+/* the form and rest-day picker use buttons (the script's hooks), shaped like Aurora's .seg chips */
+.seg{margin:6px 0 10px}
+.seg button{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--line2);background:var(--card);font-size:14px;font-weight:500;color:var(--tx)}
+.seg button.on{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:650}
+.checkin .dd{margin-top:10px}
+.frow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
 .frow:last-of-type{border-bottom:0}
-.frow input.u{width:58px;padding:2px 6px;font-size:12px;margin-top:3px}
-.frow.real input{border-style:dashed;opacity:.75}
-.frow input{width:76px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-weight:800;font-size:14px;text-align:right}
-.fnote{width:100%;min-height:64px;margin-top:8px;padding:9px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit;font-size:14px;resize:vertical}
-.btn{margin-top:10px;width:100%;border:0;border-radius:12px;padding:11px;font-weight:900;font-size:15px;cursor:pointer;background:linear-gradient(120deg,var(--a1),var(--a2));color:var(--btntx)}
-.btn:disabled{opacity:.5;cursor:wait}
+.frow input{display:inline-block;width:84px;margin:0;min-height:40px;text-align:right;font-weight:650}
+.frow input.u{width:70px;min-height:32px;padding:4px 8px;font-size:14px;margin-top:4px}
+.frow.real input{border-style:dashed;opacity:.8}
+.fnote{margin-top:10px}
+/* short notes, NEXT tag, small charts */
+.note{margin:12px 0;padding:10px 14px;border-radius:var(--r2);background:var(--chip);border:1px solid var(--line);font-size:13.5px;font-weight:500}
+.nx{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:var(--gc,var(--acc));border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}
 .wk{display:flex;gap:5px;align-items:flex-end;height:92px;margin-top:8px}
-.wk div{flex:1;text-align:center;font-size:10.5px;color:var(--mut);font-weight:700}
+.wk div{flex:1;text-align:center;font-size:11px;color:var(--mut);font-weight:500}
 .wk .bars{display:flex;gap:2px;align-items:flex-end;height:62px;justify-content:center}
 .wk .bars i{display:block;width:9px;border-radius:4px 4px 1px 1px}
 .wk .bars i.p{background:var(--ring)} .wk .bars i.r{background:var(--gc,var(--acc))}
-.big2{font-size:24px;font-weight:900}
-/* 18 Dec 2026 simplify: short notes, NEXT tag, folded details */
-.note{margin:10px 0;padding:9px 12px;border-radius:12px;background:var(--chip);border-left:4px solid var(--amb);font-size:13px;font-weight:700}
-.nx{display:inline-block;font-size:10.5px;font-weight:900;color:#fff;background:var(--gc,var(--acc));border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+.big2{font:700 24px var(--fd)}
+/* folded cards (phase, forecast, week "More"); the main "More" also gets Aurora's details.more */
 details.fold{padding:0}
-details.fold>summary{list-style:none;cursor:pointer;padding:12px 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+details.fold>summary{list-style:none;cursor:pointer;padding:14px 18px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;min-height:50px}
 details.fold>summary::-webkit-details-marker,details.sub>summary::-webkit-details-marker{display:none}
-details.fold>summary:after{content:"▸";margin-left:auto;color:var(--mut);transition:transform .2s}
-details.fold[open]>summary:after{transform:rotate(90deg)}
-details.fold>.in{padding:0 14px 14px}
-details.fold .card{background:var(--bg);margin:10px 0 0}
-details.sub>summary{list-style:none;cursor:pointer;color:var(--mut);font-size:13px;font-weight:700;margin:8px 2px}
+details.fold:not(.more)>summary:after{content:"";margin-left:auto;width:8px;height:8px;border-right:1.75px solid var(--mut);border-bottom:1.75px solid var(--mut);transform:rotate(45deg);transition:transform .2s}
+details.fold:not(.more)[open]>summary:after{transform:rotate(-135deg)}
+details.fold>.in{padding:0 18px 16px}
+details.fold:not(.more) .card{background:none;box-shadow:none;margin:10px 0 0}
+details.more>summary{justify-content:flex-start;gap:4px 8px;flex-wrap:wrap}
+details.more>summary:after{margin-left:auto}
+details.sub>summary{list-style:none;cursor:pointer;color:var(--mut);font-size:13px;font-weight:600;margin:10px 2px}
+/* the PC's two-column task grid: everything that isn't a task spans both columns */
+@media (min-width:1080px){
+ body[data-look=aurora] #list:has(.task)>:not(.task){grid-column:1/-1}
+ body[data-look=aurora] aside #load .card:first-child{margin-top:0}
+}
+/* the narrow PC side column: long lines wrap instead of squeezing */
+.layout>aside .line{flex-wrap:wrap;row-gap:2px}
+details.more>summary{flex-wrap:nowrap}
+details.more>summary .min{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* phone: the mentor note and today's ring come before "Do this now", as before */
+@media (max-width:1079px){ #load{order:4} }
 </style>
 </head>
-<body data-theme="Youssef">
-<div class="top">
-  <div class="who"><button data-p="Youssef">Youssef</button><button data-p="Pookie">Pookie</button></div>
-  <span class="exam" id="exam">…</span>
+<body data-theme="Youssef" data-look="aurora">
+<div class="app">
+ <div class="side">
+  <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h12"/><path d="M9 9l2 2 4-4"/></svg></span><span>Study Mentor</span></div>
+  <div class="top">
+   <div class="who"><button data-p="Youssef">Youssef</button><button data-p="Pookie">Pookie</button></div>
+   <span class="exam" id="exam">…</span>
+  </div>
+  <div class="tabs"><button data-d="0">Today</button><button data-d="1">Tomorrow</button><button data-d="2">Day after</button><button data-d="w">Week</button></div>
+ </div>
+ <div class="head"><div class="banner"><div class="n" id="banner"></div><div class="c" id="college"></div></div></div>
+ <div class="layout">
+  <main>
+   <div id="err"></div>
+   <div id="stale"></div>
+   <div id="pend"></div>
+   <div id="now"></div>
+   <div id="list"></div>
+   <div id="week"></div>
+  </main>
+  <aside>
+   <div id="load"></div>
+   <div id="prog"></div>
+  </aside>
+ </div>
+ <div class="foot" id="foot"></div>
 </div>
-<div class="banner"><div class="n" id="banner"></div><div class="c" id="college"></div></div>
-<div class="tabs"><button data-d="0">Today</button><button data-d="1">Tomorrow</button><button data-d="2">Day after</button><button data-d="w">Week</button></div>
-<div id="err"></div>
-<div id="stale"></div>
-<div id="pend"></div>
-<div id="load"></div>
-<div id="now"></div>
-<div id="list"></div>
-<div id="week"></div>
-<div id="prog"></div>
-<div class="foot" id="foot"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -220,7 +370,7 @@ document.querySelectorAll(".who button").forEach(b => {
 });
 function paint(){
   document.body.dataset.theme = P;
-  document.querySelector('meta[name="theme-color"]').content = P === "Pookie" ? "#fff0f6" : "#0a0909";
+  document.querySelector('meta[name="theme-color"]').content = P === "Pookie" ? "#fff8fa" : "#09080b";
   document.querySelectorAll(".who button").forEach(b => b.classList.toggle("on", b.dataset.p === P));
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.d === D));
 }
@@ -501,7 +651,7 @@ function render(v){
 
   // one line each for the phase and the forecast, then everything else under "More"
   $("prog").innerHTML = phaseLine(v) + forecastLine(v)
-    + fold("more", "", "<b>More</b><span class=\"min\">yesterday · real time · road to the exam · alerts</span>",
+    + fold("more", "more", "<b>More</b><span class=\"min\">yesterday · real time · road to the exam · alerts</span>",
         yesterdayCard(v) + (ONLINE ? "" : timeCard(v)) + roadCard(v) + tkAlerts(v));
   foot(v);
 }
@@ -549,7 +699,7 @@ function weekView(v){
    ${w.missed.length ? block("g-miss", "MISSED · MADE UP", md, w.missed.length, w.missed.map(m => row(m.done, m.name, m.day)).join("")) : ""}
    ${block("g-rev", "BIOCHEM", 0, 0, `<div class="dd ${v.week.ok ? "ok" : "bad"}" style="font-weight:700">${esc(v.week.text)}</div>`)}
    ${block("g-body", "GYM", w.gym_done, w.gym_goal, "")}
-   ${fold("wkmore", "", `<b>More</b><span class="min">calendar · study hours · decks · alerts</span>`,
+   ${fold("wkmore", "more", `<b>More</b><span class="min">calendar · study hours · decks · alerts</span>`,
        calendar(v) + (v.cap ? studyChart(v.cap) : "") + deckCard(v) + tkAlerts(v))}`;
   foot(v);
 }
@@ -704,7 +854,7 @@ function sentCheckin(p, day){
 function onlineFormCard(v){
   const u = v.lan_url;
   return `<div class="grp g-body">HOW WAS TODAY?</div>
-   <div class="card g-body" id="daylog-online">
+   <div class="card lancard g-body" id="daylog-online">
     <div class="dd">The evening form opens on the PC copy, so your minutes and notes stay off the internet.</div>
     ${u ? `<div class="dd">On home Wi-Fi, open <a href="${esc(u)}?p=${encodeURIComponent(P)}" style="font-weight:800">${esc(u.replace(/^http:\/\//, "").replace(/\/$/, ""))}</a> and fill it in there.</div>` : `<div class="dd">On home Wi-Fi, open the PC's address (the mentor shows it on the PC).</div>`}
    </div>`;
@@ -720,7 +870,7 @@ function daylogCard(v){
   const ld = forYest ? (y.load || "just_right") : FORM.load;
   // 18 Dec 2026: name the study day, also after midnight ("How was Thursday 17 Dec?")
   return `<div class="grp g-body">HOW WAS ${esc((forYest ? WD[new Date(FORM.day + "T12:00").getDay()] + " " + dshort(FORM.day) : f.label).toUpperCase())}?<span class="gn">${f.saved && !forYest ? "saved " + esc((f.saved_at || "").slice(11)) : sentAt && !forYest ? "sent " + esc(sentAt) : ""}</span></div>
-   <div class="card g-body" id="daylog">
+   <div class="card checkin g-body" id="daylog">
     ${ONLINE ? `<div class="dd">${sentAt && !forYest ? `Sent at ${esc(sentAt)}. ` : ""}Your answers are locked on this phone so only the PC can read them. The PC closes the day and plans the next one a few minutes after it gets them (it has to be on).</div>` : ""}
     ${f.closed && !forYest ? `<div class="dd">${esc(f.label)} is closed and the next study day is planned (see Tomorrow). You can still correct it here.</div>` : ""}
     ${f.after_midnight && !forYest && !f.closed ? `<div class="dd">It's after midnight: this is still ${esc(f.label)}'s study night. Saving closes it and plans the next day.</div>` : ""}
@@ -738,7 +888,7 @@ function daylogCard(v){
       : `<div class="dd">Nothing ticked yet. Anki time counts by itself.</div>`}
     <div class="frow"><span>Extra study (min)</span><input type="number" min="0" max="900" inputmode="numeric" id="dlextra" value="${forYest ? (y.extra_min || 0) : FORM.extra || 0}"></div>
     <textarea class="fnote" id="dlnote" maxlength="2000" placeholder="${ONLINE ? "Note for your mentor (optional, locked: only the PC reads it)" : "Note for your mentor (optional, stays on this PC)"}">${esc(forYest ? (y.note || "") : FORM.note || "")}</textarea>
-    <button class="btn" id="dlsave">${ONLINE ? (sentAt && !forYest ? "Send again" : "Send to the PC") : forYest || f.closed ? "Save" : "Save and close " + esc(f.label.split(" ")[0])}</button></div>`;
+    <button class="btn wide" id="dlsave">${ONLINE ? (sentAt && !forYest ? "Send again" : "Send to the PC") : forYest || f.closed ? "Save" : "Save and close " + esc(f.label.split(" ")[0])}</button></div>`;
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b || !CUR || ONLINE && !b.closest("#daylog")) return;
