@@ -484,7 +484,9 @@ function render(v){
     const rl = v.review_load || {};
     const live = ([t]) => t.skipped || (!t.done && (t.count == null || t.count > 0));
     const rOpen = revs.filter(live), rRest = revs.filter(x => !live(x));
-    html += `<div class="grp g-rev">TODAY'S REVIEWS<span class="gn">${!pv && rl.cards != null ? `${rl.cards} cards due · ~${hm(rl.cards_min != null ? rl.cards_min : rl.min || 0)}` : `${revs.filter(([t]) => t.done).length}/${revs.length}`}</span></div>`
+    // 18 Dec 2026 (Youssef: header said 713 due): count the reviews on this list; the whole collection is the hint
+    const rcount = revs.reduce((s, [t]) => s + (t.done ? 0 : (t.count || 0)), 0), rmin = revs.reduce((s, [t]) => s + (t.done ? 0 : (t.mins || 0)), 0);
+    html += `<div class="grp g-rev">TODAY'S REVIEWS<span class="gn"${!pv && rl.cards != null ? ` title="All decks in Anki: ${rl.cards} cards due today (with learning and up to 7 days overdue)"` : ""}>${!pv ? `${rcount} cards · ~${hm(rmin)}` : `${revs.filter(([t]) => t.done).length}/${revs.length}`}</span></div>`
       + rOpen.map(([t, i]) => row(t, i)).join("")
       + (rRest.length ? `<details class="sub" data-k="revdone"${OPEN.has("revdone") ? " open" : ""}><summary>${rRest.length} more ${rRest.length === 1 ? "deck" : "decks"} with nothing due ✓</summary>${rRest.map(([t, i]) => row(t, i)).join("")}</details>` : "");
   }
