@@ -276,6 +276,31 @@ body[data-look=aurora] .task .cnt{color:var(--gc)}
 body[data-look=aurora] .task.done{background:transparent;border-left-color:color-mix(in srgb,var(--gc) 40%,transparent)}
 body[data-look=aurora] .task.skip{border-left-color:var(--red)}
 body[data-look=aurora] .ring{background:conic-gradient(var(--acc) 0,var(--pur) calc(var(--p)*1%),var(--ring) 0)}
+/* 18 Dec 2026 (Youssef: the right-hand column "very compacted... heavy to read"): wider, airier side column */
+@media (min-width:1080px){
+ body[data-look=aurora] .layout{grid-template-columns:minmax(0,1fr) 420px;gap:32px}
+}
+@media (min-width:1360px){
+ body[data-look=aurora] .layout{grid-template-columns:minmax(0,1fr) 460px}
+}
+.layout>aside .card,.layout>aside details.fold{padding:20px 22px}
+.layout>aside details.fold{padding:0}
+.layout>aside details.fold>summary{padding:16px 22px;font-size:15px;line-height:1.45}
+.layout>aside details.fold>.in{padding:2px 22px 20px}
+.layout>aside .dd{font-size:14px;line-height:1.55;margin-top:6px}
+.layout>aside .line{font-size:14.5px;line-height:1.5}
+.layout>aside .line + .line,.layout>aside .line + .bar + .line,.layout>aside .bar + .line{margin-top:14px}
+.layout>aside .h{font-size:16.5px;margin-bottom:12px}
+.layout>aside .min{font-size:13px}
+.layout>aside .bar{margin-top:9px}
+.layout>aside .line>*{min-width:0;overflow-wrap:anywhere}
+.layout>aside .line>span:last-child{text-align:right}
+.layout>aside .card{overflow:hidden}
+/* the cards inside "More": separate blocks with a line between them, not one run-on column */
+.layout>aside details.more .card{padding:18px 0;margin:0;border-top:1px solid var(--line2);border-radius:0}
+.layout>aside details.more .in>.card:first-child{border-top:0;padding-top:6px}
+.layout>aside details.more .card .h,.layout>aside details.more .card>.line:first-child b{font-size:16px}
+.layout>aside .goal{padding:11px 0;font-size:14.5px}
 /* the narrow PC side column: long lines wrap instead of squeezing */
 .layout>aside .line{flex-wrap:wrap;row-gap:2px}
 details.more>summary{flex-wrap:nowrap}
