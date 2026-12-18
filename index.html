@@ -115,6 +115,17 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,S
 .wk .bars i{display:block;width:9px;border-radius:4px 4px 1px 1px}
 .wk .bars i.p{background:var(--ring)} .wk .bars i.r{background:var(--gc,var(--acc))}
 .big2{font-size:24px;font-weight:900}
+/* 18 Dec 2026 simplify: short notes, NEXT tag, folded details */
+.note{margin:10px 0;padding:9px 12px;border-radius:12px;background:var(--chip);border-left:4px solid var(--amb);font-size:13px;font-weight:700}
+.nx{display:inline-block;font-size:10.5px;font-weight:900;color:#fff;background:var(--gc,var(--acc));border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+details.fold{padding:0}
+details.fold>summary{list-style:none;cursor:pointer;padding:12px 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+details.fold>summary::-webkit-details-marker,details.sub>summary::-webkit-details-marker{display:none}
+details.fold>summary:after{content:"▸";margin-left:auto;color:var(--mut);transition:transform .2s}
+details.fold[open]>summary:after{transform:rotate(90deg)}
+details.fold>.in{padding:0 14px 14px}
+details.fold .card{background:var(--bg);margin:10px 0 0}
+details.sub>summary{list-style:none;cursor:pointer;color:var(--mut);font-size:13px;font-weight:700;margin:8px 2px}
 </style>
 </head>
 <body data-theme="Youssef">
@@ -389,27 +400,26 @@ async function load(){
 }
 let LASTOK = new Date();
 
+// 18 Dec 2026 (Youssef: "too heavy"): one short line per state, details folded away
 function staleCard(v){
   if (ONLINE && v.offline)
-    return `<div class="card stale"><div class="h">📴 Offline · list from ${esc(F.genAt || v.onlineGen || "?")}</div>
-      <div class="dd">This is the last list this phone saw. Taps are kept on the phone and upload by themselves once you're back online.</div></div>`;
+    return `<div class="note">📴 Offline · list from ${esc(F.genAt || v.onlineGen || "?")}. Your taps upload when you're back online.</div>`;
   if (!F.stale) return "";
-  const who = `${P}'s profile`;
-  const when = F.otherDay ? `the ${dshort(F.snapDay)} study day (read at ${F.at})` : `${F.at} (${ago(F.age)})`;
-  const auto = (v.tasks || []).some(t => t.auto);
-  // online copy that simply stopped updating (the PC was live when it wrote it): say that, not "open the profile"
   const oldCopy = ONLINE && v.stale === false && !F.otherDay && F.genAge > STALE_AFTER_MIN;
-  return `<div class="card stale"><div class="h">⏸ Numbers from ${esc(F.at)}, not live</div>
-    <div class="dd">${oldCopy ? `This online copy hasn't been updated since ${esc(F.genAt)} (${ago(F.genAge)}). The PC refreshes it every few minutes while the mentor is running and online.`
-      : `${F.otherDay ? `The card counts below are from ${esc(when)}, not today.` : `Card counts haven't changed since ${esc(when)}.`}
-    They update once ${esc(who)} is open in Anki on the PC.`}</div>
-    ${auto ? `<div class="dd" style="margin-top:4px">Nothing is ticked automatically while they're old. Tick tasks yourself, or tap <b>?</b> on the ones Anki showed as done.</div>` : ""}
-    ${ONLINE && F.genAt && !oldCopy ? `<div class="dd" style="margin-top:4px">This online copy was written at ${esc(F.genAt)}.</div>` : ""}</div>`;
+  const unconf = (v.tasks || []).some(t => t.unconfirmed);
+  return `<div class="note">⏸ ${oldCopy ? `Online copy not updated since ${esc(F.genAt)}.`
+    : `Anki numbers from ${F.otherDay ? esc(dshort(F.snapDay)) + ", " : ""}${esc(F.at)}. Open ${esc(P)}'s profile in Anki to update them.`}${unconf ? " Tap <b>?</b> on tasks you really finished." : ""}</div>`;
 }
+
+// details stay open across the 1-minute refresh (not across a reload: the page always opens simple)
+const OPEN = new Set();
+document.addEventListener("toggle", e => { const d = e.target; if (d && d.dataset && d.dataset.k) d.open ? OPEN.add(d.dataset.k) : OPEN.delete(d.dataset.k); }, true);
+const fold = (k, cls, sum, inner) => `<details class="card fold ${cls}" data-k="${k}"${OPEN.has(k) ? " open" : ""}><summary>${sum}</summary><div class="in">${inner}</div></details>`;
 
 function render(v){
   F = freshness(v);
-  $("err").innerHTML = v.error ? `<div class="err">${esc(v.error)}</div>` : "";
+  // "Anki isn't reachable" is already said by the one-line ⏸ note
+  $("err").innerHTML = v.error && !(F.stale && v.tasks && /reachable|last numbers/i.test(v.error)) ? `<div class="err">${esc(v.error)}</div>` : "";
   if (!v.tasks){ ["stale","load","now","list","week","prog"].forEach(id => $(id).innerHTML = ""); CUR = v; foot(v); return; }
   normalize(v);
   CUR = v;
@@ -419,14 +429,11 @@ function render(v){
   $("college").textContent = v.college ? "College " + v.college : "";
   if (v.progress) $("exam").textContent = `${v.progress.days_left} days to exam`;
   $("stale").innerHTML = staleCard(v);
-  const asof = F.stale ? ` at ${F.at}` : "";
   if (D === "w") return weekView(v);
 
-  // summary
+  // ring = share of today's WORK done (6 Dec 2026): every card reviewed moves it, not only whole ticked tasks
   const open = v.tasks.filter(t => !t.done);
   const doneN = v.tasks.length - open.length;
-  // ring = share of today's WORK done (6 Dec 2026): every card reviewed moves it, not only whole ticked tasks.
-  // Each task weighs its minutes; deck tasks count cards done today x minutes per card.
   let wMin = 0, dMin = 0;
   for (const t of v.tasks){
     if (t.skipped) continue;
@@ -434,133 +441,109 @@ function render(v){
       const per = t.count > 0 && t.mins ? t.mins / t.count : ((v.pace && v.pace.review) || 20) / 60;
       const full = per * t.total;
       wMin += full; dMin += t.done ? full : per * t.done_n;
-    } else {
-      const m = t.mins || 2;
-      wMin += m; if (t.done) dMin += m;
-    }
+    } else { const m = t.mins || 2; wMin += m; if (t.done) dMin += m; }
   }
   const pct = wMin ? Math.min(100, Math.round(100 * dMin / wMin)) : 0;
   const over = v.total_min - v.hours * 60;
-  const unconf = v.tasks.filter(t => t.unconfirmed).length;
-  $("load").innerHTML = `<div class="card sum">
+  const n = open.find(t => !t.skipped);   // "next": the first task neither done nor moved
+  // 1. mentor note (PC only), then a one-card summary
+  $("load").innerHTML = (pv || ONLINE ? "" : mentorCard(v)) + `<div class="card sum">
     <div class="ring" style="--p:${pv ? 0 : pct}"><b>${pv ? v.tasks.length : pct + "%"}</b></div>
-    <div><div class="big">${pv ? `${v.tasks.length} tasks` : `${doneN} of ${v.tasks.length} tasks done`}</div>
-    ${pv ? "" : `<div class="s">The ring is ${pct}% of today's work, counted card by card${F.stale ? `, from Anki's numbers at ${esc(F.at)}` : ""}</div>`}
-    ${!pv && unconf ? `<div class="s" style="color:var(--amb);font-weight:700">${unconf} ${unconf === 1 ? "task looks" : "tasks look"} done in old numbers: tap ? to confirm</div>` : ""}
-    <div class="s">${hm(v.total_min)} of work · ${v.hours} h ${v.cap && v.cap.learned ? "(your real daily average)" : "available"}${!pv && v.cap ? ` · studied ${hm(v.cap.today)} so far${asof}` : ""}</div>
-    ${!pv && v.heatmap && v.heatmap.streak ? `<div class="s">🔥 ${v.heatmap.streak}-day study streak${F.stale ? ` (as of ${esc(F.at)})` : ""} · calendar in Week</div>` : ""}
-    ${over > 20 ? `<div class="warn">⚠ ${hm(over)} over · do it in order, the rest moves to tomorrow</div>` : ""}</div></div>`;
+    <div><div class="big">${pv ? `${v.tasks.length} tasks planned` : !n ? "All done 🎉" : `${doneN} of ${v.tasks.length} done`}</div>
+    <div class="s">${!pv && v.cap ? `Studied ${hm(v.cap.today)} · ` : ""}~${hm(v.total_min)} planned</div>
+    ${!pv && over > 20 ? `<div class="warn">⚠ ${hm(over)} more than your usual day. Go in order; what's left moves on.</div>` : ""}</div></div>`;
+  if (pv) $("now").innerHTML = `<div class="pv">Preview · the real list is made that morning</div>`;
 
-  // last night's check-in: only the morning after, as one status line + a bar
-  const ci = v.checkin && v.checkin.profiles && v.checkin.profiles[P];
-  const ciAge = v.checkin ? Math.round((new Date(v.day) - new Date(v.checkin.date)) / 864e5) : 9;
-  let ciHtml = "";
-  if (!pv && ci && ciAge === 1){
-    // 10 Dec 2026 (user): measure yesterday against his REAL daily average (learned capacity), not the ideal plan
-    const tgtH = v.cap && v.cap.learned ? v.cap.learned : ci.planned_h;
-    const real = !!(v.cap && v.cap.learned);
-    const sp0 = tgtH ? Math.round(100 * (ci.studied_min || 0) / (tgtH * 60)) : 0;
-    const behind = real ? sp0 < 85 : /^\s*behind/i.test(ci.verdict || "");
-    let tip = behind && !real ? ((ci.verdict.match(/[^.]+\.?\s*$/) || [""])[0]).trim() : "";
-    // night note shorthand -> plain words
-    if (/^cut:/i.test(tip)) tip = "If today runs short: " + tip.replace(/^cut:\s*/i, "")
-      .replace(/catch-up block first/i, "leave the catch-up tasks first")
-      .replace(/then one B&B to Sat/i, "then push one B&B video to Saturday");
-    const sp = sp0;
-    const carry = (v.tasks || []).filter(t => /leftovers|catch-up/i.test(t.group || ""));
-    const carryOpen = carry.filter(t => !t.done && !t.skipped);
-    const cleared = carry.length > 0 && carryOpen.length === 0;
-    if (ci.proof) ci.proof.issues = (ci.proof.issues || []).filter(x => !/profile not open/i.test(x));
-    ciHtml = `<div class="card ${behind ? "g-left" : "g-body"}">
-      <div class="line"><b>🌙 Yesterday</b><span class="chip" style="color:var(${cleared ? "--grn" : behind ? "--amb" : "--grn"})">${cleared ? "Leftovers done ✓" : behind ? "Behind ⚠" : "On track ✓"}</span></div>
-      <div class="dd" style="margin-top:6px">Study time yesterday: ${hm(ci.studied_min || 0)} of ${real ? "your usual " + tgtH + " h" : tgtH + " h planned"} (${sp}%)</div>
-      ${lbar(sp, `${sp}% of ${real ? "usual" : "plan"}`)}
-      ${carryOpen.length ? `<div class="dd" style="margin-top:6px">Still open from yesterday: ${carryOpen.map(t => esc(t.title) + (t.count ? " (" + t.count + ")" : "")).join(" · ")}</div>`
-        : carry.length ? `<div class="dd" style="margin-top:6px;color:var(--grn);font-weight:700">✓ Yesterday's leftovers are done</div>` : ""}
-      ${tip && !cleared ? `<div class="dd" style="color:var(--gc);font-weight:700">${esc(tip)}</div>` : ""}
-      ${ci.moved && ci.moved.length ? `<div class="dd" style="margin-top:6px;font-weight:700">↻ Moved from yesterday: ${ci.moved.map(esc).join(" · ")}</div>` : ""}
-      <!-- night-check notes for Claude stay in checkin.json, not on screen (user, 10 Dec) --></div>`;
-  }
-  // do this now: the first task that is neither done nor moved to catch-up
-  const n = open.find(t => !t.skipped);
-  if (pv) $("now").innerHTML = `<div class="pv">Preview · the real list builds itself that morning</div>`;
-  else $("now").innerHTML = n ? `<div class="now ${gcls(n.group)}"><div class="lbl">DO THIS NOW</div><div class="t">${esc(n.title)}</div>
-     ${n.detail ? `<div class="d">${esc(n.detail)}</div>` : ""}
-     <div class="chips">${n.count != null ? `<span class="chip">${n.count} cards${asof}</span>` : ""}<span class="chip">~${hm(n.mins)}</span></div>
-     ${n.total ? lbar(100 * (n.total - n.count) / n.total, `${n.total - n.count} of ${n.total} cards done`) : ""}</div>`
-     : open.length ? `<div class="now g-miss"><div class="lbl">ONLY MOVED TASKS LEFT</div><div class="t">Everything else is done.</div><div class="d">What's left was moved to catch-up.</div></div>`
-     : `<div class="now g-body"><div class="lbl">ALL DONE 🎉</div><div class="t">Today is finished.</div><div class="d">Gym if it's a gym day, then sleep by 2:00.</div></div>`;
-
-  // groups
+  // 2. tasks to tick, 3. reviews
+  const row = (t, i) => {
+    const prog = !pv && t.total && t.count != null && !t.done ? bar(100 * (t.total - t.count) / t.total) : "";
+    const ck = t.done ? "✓" : t.unconfirmed ? "?" : "";
+    const tip = t.done ? "Done (tap to undo)" : t.unconfirmed ? "Anki showed this done in old numbers: tap to confirm" : "Mark done";
+    return `<div class="task ${gcls(t.group)} ${t.done ? "done" : ""} ${t.unconfirmed ? "unconf" : ""} ${t.skipped ? "skip" : ""}">
+      ${pv ? `<span class="ck" style="opacity:.3"></span>` : `<button class="ck" data-act="tick" data-i="${i}" title="${tip}" aria-label="${tip}">${ck}</button>`}
+      <div class="body"><div class="tt">${!pv && t === n ? `<span class="nx">NEXT</span>` : ""}${esc(t.title)}</div>
+      ${t.detail ? `<div class="dd">${esc(t.detail)}</div>` : ""}${prog}
+      ${t.skipped ? `<div class="skipnote">↷ Moved to catch-up</div>` : ""}</div>
+      <div class="meta">${t.count != null && !t.done ? `<div class="cnt">${t.count}</div>` : ""}${t.mins && !t.done ? `<div class="min">~${hm(t.mins)}</div>` : ""}
+      ${pv || t.done ? "" : `<button class="x" data-act="skip" data-i="${i}" title="${t.skipped ? "Undo: put it back" : "Couldn't do it: move it"}">✗</button>`}</div></div>`;
+  };
+  const isRev = t => /^Reviews/.test(t.group || "");
   let html = "", g = null;
   v.tasks.forEach((t, i) => {
+    if (isRev(t)) return;
     if (t.group !== g){
       g = t.group;
       const gt = v.tasks.filter(x => x.group === g);
-      html += `<div class="grp ${gcls(g)}">${esc(nofa(g)).toUpperCase()}${pv ? "" : `<span class="gn">${gt.filter(x => x.done).length}/${gt.length} done</span>`}</div>`;
+      html += `<div class="grp ${gcls(g)}">${esc(nofa(g)).toUpperCase()}${pv ? "" : `<span class="gn">${gt.filter(x => x.done).length}/${gt.length}</span>`}</div>`;
     }
-    const prog = !pv && t.total && t.count != null && !t.done
-      ? lbar(100 * (t.total - t.count) / t.total, `${t.total - t.count}/${t.total} cards done${asof}`) : "";
-    const ck = t.done ? "✓" : t.unconfirmed ? "?" : "";
-    const tip = t.done ? "Done (tap to undo)" : t.unconfirmed ? "Anki showed this done in old numbers: tap to confirm" : "Mark done";
-    html += `<div class="task ${gcls(t.group)} ${t.done ? "done" : ""} ${t.unconfirmed ? "unconf" : ""} ${t.skipped ? "skip" : ""}">
-      ${pv ? `<span class="ck" style="opacity:.3"></span>` : `<button class="ck" data-act="tick" data-i="${i}" title="${tip}" aria-label="${tip}">${ck}</button>`}
-      <div class="body"><div class="tt">${esc(t.title)}${t.auto && !pv ? `<span class="auto">⟳ AUTO${F.stale ? " · paused" : ""}</span>` : ""}</div>
-      ${t.detail ? `<div class="dd">${esc(t.detail)}</div>` : ""}${prog}
-      ${t.unconfirmed ? `<div class="unote">Anki showed this done at ${esc(F.at)}, but those numbers aren't live. Tap ? if it's really done.</div>` : ""}
-      ${t.skipped ? `<div class="skipnote">↷ Moved to catch-up</div>` : ""}</div>
-      <div class="meta">${t.count != null && !t.done ? `<div class="cnt">${t.count}</div>${F.stale ? `<div class="asof">at ${esc(F.at)}</div>` : ""}` : ""}${t.mins && !t.done ? `<div class="min">~${hm(t.mins)}</div>` : ""}
-      ${pv || t.done ? "" : `<button class="x" data-act="skip" data-i="${i}" title="${t.skipped ? "Undo: put it back" : "Couldn't do it"}">✗</button>`}</div></div>`;
+    html += row(t, i);
   });
-  $("list").innerHTML = html;
-  if (ciHtml) $("load").insertAdjacentHTML("afterbegin", ciHtml);
-  if (pv) { foot(v); return; }
-  // 18 Dec 2026: mentor note on top, real time after the summary, the evening check-in under the list
-  if (!ONLINE){
-    $("load").insertAdjacentHTML("afterbegin", mentorCard(v));
-    $("load").insertAdjacentHTML("beforeend", timeCard(v));
-    $("list").insertAdjacentHTML("beforeend", daylogCard(v));
+  const revs = v.tasks.map((t, i) => [t, i]).filter(([t]) => isRev(t));
+  if (revs.length){
+    const rl = v.review_load || {};
+    const live = ([t]) => t.skipped || (!t.done && (t.count == null || t.count > 0));
+    const rOpen = revs.filter(live), rRest = revs.filter(x => !live(x));
+    html += `<div class="grp g-rev">TODAY'S REVIEWS<span class="gn">${!pv && rl.cards != null ? `${rl.cards} cards due · ~${hm(rl.cards_min != null ? rl.cards_min : rl.min || 0)}` : `${revs.filter(([t]) => t.done).length}/${revs.length}`}</span></div>`
+      + rOpen.map(([t, i]) => row(t, i)).join("")
+      + (rRest.length ? `<details class="sub" data-k="revdone"${OPEN.has("revdone") ? " open" : ""}><summary>${rRest.length} more ${rRest.length === 1 ? "deck" : "decks"} with nothing due ✓</summary>${rRest.map(([t, i]) => row(t, i)).join("")}</details>` : "");
   }
+  $("list").innerHTML = html;
+  if (pv) { foot(v); return; }
+  // 4. evening check-in (PC only)
+  if (!ONLINE) $("list").insertAdjacentHTML("beforeend", daylogCard(v));
 
-  // road to exam
-  const pr = v.progress, rw = pr.revision_weeks;
-  const cp = Math.round(100 * pr.cardio_done / pr.cardio_total);
-  $("prog").innerHTML = phaseCard(v) + forecastCard(v) + `<div class="card"><div class="h">Road to the exam · ${dshort(pr.exam)}</div>
-    ${pr.systems.map((s, i) => `<div class="line"><span><b>${esc(s.name)}</b>${i === 0 ? ` · ${pr.cardio_done}/${pr.cardio_total} topics` : s.pending ? " · topic list pending" : ""}</span><span class="min">done ~${dshort(s.end)}</span></div>
-      ${i === 0 ? lbar(cp, `${cp}% of topics`) : s.units && s.done ? lbar(Math.round(100 * s.done / s.units), `${s.done}/${s.units}`) : lbar(0, "not started")}`).join("")}
-    ${pr.step1_end ? `<div class="line"><span><b>Step 1 first pass</b> · videos + UWorld</span><span class="min">done ~${dshort(pr.step1_end)}</span></div>` : ""}
-    ${(pr.flags || []).map(f => `<div class="dd bad" style="margin-top:4px">⚠ ${esc(f)}</div>`).join("")}
-    <div class="line" style="margin-top:12px"><b>Revision + MCQs</b><b class="${rw < 3 ? "bad" : "ok"}">${rw} weeks${rw < 3 ? " ⚠" : " ✓"}</b></div>
-    <div class="line" style="margin-top:6px"><span class="min">Biochem</span><span class="${v.week.ok ? "ok" : "bad"}" style="font-size:12.5px;font-weight:700;text-align:right">${esc(v.week.text)}</span></div></div>` + tkAlerts(v);
+  // one line each for the phase and the forecast, then everything else under "More"
+  $("prog").innerHTML = phaseLine(v) + forecastLine(v)
+    + fold("more", "", "<b>More</b><span class=\"min\">yesterday · real time · road to the exam · alerts</span>",
+        yesterdayCard(v) + (ONLINE ? "" : timeCard(v)) + roadCard(v) + tkAlerts(v));
   foot(v);
+}
+// last night's numbers (the mentor note says it in words; the numbers live under More)
+function yesterdayCard(v){
+  const ci = v.checkin && v.checkin.profiles && v.checkin.profiles[P];
+  const ciAge = v.checkin ? Math.round((new Date(v.day) - new Date(v.checkin.date)) / 864e5) : 9;
+  if (!ci || ciAge !== 1) return "";
+  const tgtH = v.cap && v.cap.learned ? v.cap.learned : ci.planned_h;
+  const sp = tgtH ? Math.round(100 * (ci.studied_min || 0) / (tgtH * 60)) : 0;
+  return `<div class="card"><div class="line"><b>🌙 Yesterday</b><span class="min">${esc(ci.verdict || "")}</span></div>
+    <div class="line" style="margin-top:6px"><span>Studied</span><b>${hm(ci.studied_min || 0)} of ${tgtH} h</b></div>${bar(sp)}
+    ${ci.moved && ci.moved.length ? `<div class="dd" style="margin-top:6px">Moved: ${ci.moved.map(esc).join(" · ")}</div>` : ""}</div>`;
+}
+function roadCard(v){
+  const pr = v.progress; if (!pr) return "";
+  const cp = Math.round(100 * pr.cardio_done / pr.cardio_total);
+  return `<div class="card"><div class="h">Road to the exam · ${dshort(pr.exam)}</div>
+    ${pr.systems.map((s, i) => `<div class="line"><span><b>${esc(s.name)}</b>${i === 0 ? ` · ${pr.cardio_done}/${pr.cardio_total}` : s.pending ? " · list not made yet" : ""}</span><span class="min">~${dshort(s.end)}</span></div>
+      ${bar(i === 0 ? cp : s.units && s.done ? Math.round(100 * s.done / s.units) : 0)}`).join("")}
+    ${pr.step1_end ? `<div class="line"><span><b>Step 1 first pass</b></span><span class="min">~${dshort(pr.step1_end)}</span></div>` : ""}
+    <div class="line"><span><b>Biochem</b></span><span class="${v.week.ok ? "ok" : "bad"}" style="font-size:12.5px;font-weight:700;text-align:right">${esc(v.week.text)}</span></div>
+    ${(pr.flags || []).length ? `<div class="dd" style="margin-top:8px">${pr.flags.map(f => `⚠ ${esc(f)}`).join("<br>")}</div>` : ""}</div>`;
 }
 function foot(v){
   const checked = clock(new Date());
   if (ONLINE){
-    $("foot").textContent = `${v.offline ? "Offline" : "Online"} · list written ${v.onlineGen || "?"} · Anki numbers from ${F.at || "?"} · checked ${checked}`;
-    $("pend").innerHTML = v.pending ? `<div class="pv" style="color:var(--amb)">${v.pending} ${v.pending === 1 ? "tap is" : "taps are"} saved on this phone and waiting to upload${v.uploadErr ? ` (last try: ${esc(v.uploadErr)})` : ""}.</div>` : "";
+    $("foot").textContent = `${v.offline ? "Offline" : "Online"} · written ${v.onlineGen || "?"} · checked ${checked}`;
+    $("pend").innerHTML = v.pending ? `<div class="note">${v.pending} ${v.pending === 1 ? "tap waits" : "taps wait"} to upload${v.uploadErr ? ` (${esc(v.uploadErr)})` : ""}.</div>` : "";
     return;
   }
-  $("foot").textContent = `${v.live ? "Live" : "Not live: open " + P + "'s profile in Anki"} · numbers from ${F.at || "?"}${F.otherDay ? " (" + dshort(F.snapDay) + ")" : ""} · checked ${checked}${v.online && v.online.ok === false ? " · online copy failing" : ""}`;
+  $("foot").textContent = `${v.live ? "Live" : "Not live"} · Anki numbers ${F.at || "?"}${F.otherDay ? " (" + dshort(F.snapDay) + ")" : ""} · checked ${checked}${v.online && v.online.ok === false ? " · online copy failing" : ""}`;
 }
 function weekView(v){
   const w = v.week_goals;
   const row = (ok, l, r) => `<div class="goal ${ok ? "ok" : ""}"><span>${ok ? "✓" : "○"} ${esc(l)}</span><span class="min">${esc(r)}</span></div>`;
   const td = w.topics.filter(t => t.done).length, vd = w.videos.filter(x => x.done).length;
   const md = w.missed.filter(m => m.done).length;
-  const block = (cls, title, done, tot, inner, unit) => `<div class="grp ${cls}">${title}${tot ? `<span class="gn">${done}/${tot}</span>` : ""}</div>
-    <div class="card ${cls}">${tot ? lbar(100 * done / tot, `${done} of ${tot} ${unit}`) : ""}${inner ? `<div style="margin-top:6px">${inner}</div>` : ""}</div>`;
+  const block = (cls, title, done, tot, inner) => `<div class="grp ${cls}">${title}${tot ? `<span class="gn">${done}/${tot}</span>` : ""}</div>
+    <div class="card ${cls}">${tot ? bar(100 * done / tot) : ""}${inner ? `<div style="margin-top:6px">${inner}</div>` : ""}</div>`;
   $("list").innerHTML = `
-   <div class="card"><div class="h">Week ${dshort(w.from)} – ${dshort(w.to)}</div>
-     <div class="dd">Every topic and video below · biochem at 0 by Saturday · gym ${w.gym_goal}×</div></div>
-   ${block("g-new", "CARDIO TOPICS", td, w.topics.length, w.topics.map(t => row(t.done, nofa(t.name), t.day)).join(""), "topics finished")}
-   ${block("g-bb", "B&amp;B VIDEOS", vd, w.videos.length, w.videos.map(x => row(x.done, x.name, x.day)).join(""), "videos watched")}
-   ${block("g-miss", "MISSED · MADE UP", md, w.missed.length, w.missed.length ? w.missed.map(m => row(m.done, m.name, m.day)).join("") : `<div class="dd">Nothing missed 👌</div>`, "made up")}
-   ${block("g-rev", "BIOCHEM", 0, 0, `<div class="dd">${esc(w.biochem)}${F.stale ? ` (numbers from ${esc(F.at)})` : ""}</div><div class="dd ${v.week.ok ? "ok" : "bad"}" style="margin-top:4px;font-weight:700">${esc(v.week.text)}</div>`)}
-   ${block("g-body", "GYM", w.gym_done, w.gym_goal, "", "gym sessions")}
-   ${calendar(v)}
-   ${v.cap ? studyChart(v.cap) : ""}
-   ${deckCard(v)}${tkAlerts(v)}`;
+   <div class="card"><div class="h">Week ${dshort(w.from)} – ${dshort(w.to)}</div></div>
+   ${block("g-new", "TOPICS", td, w.topics.length, w.topics.map(t => row(t.done, nofa(t.name), t.day)).join(""))}
+   ${block("g-bb", "B&amp;B VIDEOS", vd, w.videos.length, w.videos.map(x => row(x.done, x.name, x.day)).join(""))}
+   ${w.missed.length ? block("g-miss", "MISSED · MADE UP", md, w.missed.length, w.missed.map(m => row(m.done, m.name, m.day)).join("")) : ""}
+   ${block("g-rev", "BIOCHEM", 0, 0, `<div class="dd ${v.week.ok ? "ok" : "bad"}" style="font-weight:700">${esc(v.week.text)}</div>`)}
+   ${block("g-body", "GYM", w.gym_done, w.gym_goal, "")}
+   ${fold("wkmore", "", `<b>More</b><span class="min">calendar · study hours · decks · alerts</span>`,
+       calendar(v) + (v.cap ? studyChart(v.cap) : "") + deckCard(v) + tkAlerts(v))}`;
   foot(v);
 }
 // toolkit feed (tools/feed_mentor.py): per-deck numbers for both profiles + alerts
@@ -576,13 +559,13 @@ function deckCard(v){
    <div class="line"><span class="min">Deck</span><span class="min">New · Learn · Due &nbsp;|&nbsp; all due · done today</span></div>
    ${t.decks.map(d => `<div class="line"><span>${esc(d.deck.replace("5th year::Internal medicine", "College IM").replace("::", " › "))}</span>
      <span class="min">${d.shown ? `${d.shown.new} · ${d.shown.learn} · <b>${d.shown.due}</b> &nbsp;|&nbsp; ` : ""}${d.due} · ${d.reviews_today}</span></div>`).join("")}
-   <div class="dd" style="margin-top:8px">${esc(src)}. "All due" counts every due card, not capped by your daily limits. Numbers from ${esc((t.generated || "").slice(11))}.</div></div>`;
+   <div class="dd" style="margin-top:8px">${esc(src)}.</div></div>`;
 }
 // step 2 (11 Dec 2026): GitHub-style study calendar, hand-drawn SVG (no library, works offline)
 function calLevel(v, top){ if (!v) return 0; const r = v / top; return r <= .25 ? 1 : r <= .5 ? 2 : r <= .8 ? 3 : 4; }
 function calendar(v){
   const h = v.heatmap;
-  if (!h || !h.days) return `<div class="grp g-new">STUDY CALENDAR</div><div class="card g-new"><div class="dd">The calendar of cards reviewed per day shows up once ${esc(P)}'s profile has been open in Anki on the PC with the new mentor running.</div></div>`;
+  if (!h || !h.days) return `<div class="grp g-new">STUDY CALENDAR</div><div class="card g-new"><div class="dd">Shows once ${esc(P)}'s profile has been open in Anki.</div></div>`;
   const WEEKS = 26, C = 11, G = 2.5, L = 22, T = 14;
   const today = new Date(v.day + "T12:00");
   const start = new Date(today); start.setDate(today.getDate() - ((WEEKS - 1) * 7 + today.getDay()));
@@ -607,7 +590,7 @@ function calendar(v){
    <svg class="cal" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cards reviewed per day, last ${WEEKS} weeks">${months}${dl}${cells}</svg>
    <div class="line" style="margin-top:8px"><span class="dd" id="calinfo" style="margin:0">Tap a day to see its count</span>
      <span class="legend">Less ${lv} More</span></div>
-   <div class="dd" style="margin-top:6px">Cards reviewed per day in Anki (all decks), last 26 weeks · ${h.active_days} study days · best day ${h.best} cards${F.stale ? ` · numbers from ${esc(F.at)}` : ""}.</div></div>`;
+   <div class="dd" style="margin-top:6px">Cards reviewed per day · ${h.active_days} study days · best ${h.best}</div></div>`;
 }
 $("list").addEventListener("click", e => {
   const c = e.target.closest("rect[data-cal]"); if (!c) return;
@@ -624,71 +607,66 @@ function studyChart(c){
      <div style="font-weight:800;color:var(--tx)">${h.min ? (h.min/60).toFixed(1) : ""}</div>
      <div style="height:${Math.round(80 * h.min / mx)}px;background:var(--gc);border-radius:6px 6px 2px 2px;opacity:${h.day === "today" ? 1 : h.tracked ? .75 : .3}"></div>
      <div>${h.day === "today" ? "Today" : days[new Date(h.day + "T12:00").getDay()]}</div></div>`).join("")}</div>
-   <div class="dd" style="margin-top:8px">Hours studied per day: Anki time + First Aid/videos you ticked (faded bars: Anki only, before tracking started). Once 3 days are tracked, each day is sized to your typical day, not an ideal one.</div></div>`;
+   <div class="dd" style="margin-top:8px">Anki time + ticked reading and videos (faded: Anki only).</div></div>`;
 }
 
 // ---------- 18 Dec 2026: the mentor's side of the page (local copy only: these fields are never published)
 const TYPE_LABEL = {normal: "Normal", light: "Light / tired", rest: "Rest", family: "Family", sick: "Sick / urgent"};
 function mentorCard(v){
   const m = v.mentor; if (!m || !m.text) return "";
-  return `<div class="card mentor"><div class="line"><b>🧭 From your mentor</b><span class="priv">${m.date ? esc(dshort(m.date)) + " · " : ""}PRIVATE</span></div>
+  return `<div class="card mentor"><div class="line"><b>🧭 From your mentor</b><span class="priv">${m.date ? esc(dshort(m.date)) : ""}</span></div>
     <div class="txt">${esc(m.text)}</div></div>`;
 }
 function timeCard(v){
   const r = v.realtime; if (!r) return "";
   const t = r.today, pct = t.planned ? Math.round(100 * t.real / t.planned) : 0;
   const wkMax = Math.max(60, ...r.week.map(d => Math.max(d.real || 0, d.planned || 0)));
-  const rl = v.review_load || {};
-  const src = t.source === "check-in" ? "with your check-in" : "Anki + ticked tasks at their estimate";
-  const lh = r.learned;
-  return `<div class="card g-rev"><div class="line"><b>⏱ Real vs planned</b><span class="priv">PRIVATE</span></div>
-    <div class="line" style="margin-top:6px"><span>Today so far</span><b>${hm(t.real)} of ${hm(t.planned)}</b></div>
-    ${lbar(Math.min(100, pct), `${pct}% · Anki ${hm(t.anki)} · tasks ${hm(t.tasks)}${t.extra ? " · extra " + hm(t.extra) : ""} (${src})`)}
-    <div class="line" style="margin-top:10px"><span>This week</span><b>${hm(r.week_real)} of ${hm(r.week_planned_so_far)} so far</b></div>
+  const rl = v.review_load || {}, lh = r.learned;
+  return `<div class="card"><div class="h">⏱ Real vs planned</div>
+    <div class="line"><span>Today</span><b>${hm(t.real)} of ${hm(t.planned)}</b></div>${bar(Math.min(100, pct))}
+    <div class="dd">Anki ${hm(t.anki)} · tasks ${hm(t.tasks)}${t.extra ? " · extra " + hm(t.extra) : ""}</div>
+    <div class="line" style="margin-top:10px"><span>This week</span><b>${hm(r.week_real)} of ${hm(r.week_planned_so_far)}</b></div>
     <div class="wk">${r.week.map(d => `<div><div class="bars">
         <i class="p" style="height:${Math.round(60 * (d.planned || 0) / wkMax)}px" title="planned ${hm(d.planned || 0)}"></i>
         <i class="r" style="height:${Math.round(60 * (d.real || 0) / wkMax)}px" title="real ${hm(d.real || 0)}"></i></div>
         <div>${d.wd}${d.type !== "normal" ? "<br>" + esc(d.type === "exam" ? "exam" : (TYPE_LABEL[d.type] || d.type).split(" ")[0].toLowerCase()) : ""}</div></div>`).join("")}</div>
-    <div class="dd">Grey = planned (new work + reviews), coloured = real. Days off never count as behind.</div>
-    <div class="line" style="margin-top:10px"><span>Reviews due today</span><b>${rl.cards != null ? `${rl.cards} cards${rl.cards_min != null ? " · ~" + hm(rl.cards_min) : ""}` : "~" + hm(rl.min || 0)}</b></div>
-    <div class="dd">${rl.sec_per_review ? `Anki's FSRS due dates (learning + up to ${rl.backlog_days} days overdue), at your real ${rl.sec_per_review} s a card${rl.feed_time ? ", counted at " + esc(rl.feed_time.slice(11)) : ""}. The plan keeps ~${hm(rl.min || 0)} a day for reviews. ` : "No due forecast yet: the plan keeps 1 h a day for reviews. "}${rl.backlog ? `${rl.backlog} cards overdue longer are the old backlog: not planned as daily reviews.` : ""}</div>
-    ${rl.next7 && rl.next7.length ? `<div class="dd" style="margin-top:4px">Next days: ${rl.next7.map(x => `${x.wd} ${x.cards}`).join(" · ")}</div>` : ""}
-    <div class="dd" style="margin-top:8px">${lh ? `The plan sizes your days to ${lh.hours} h: your real average over the last ${lh.days} study days.` : "The plan uses the hours set by hand until 5 real study days are on record."}${r.capacity_mode === "fixed" ? " (Set to fixed hours.)" : ""}</div></div>`;
+    <div class="dd">Grey = planned, coloured = real.</div>
+    ${rl.next7 && rl.next7.length ? `<div class="line" style="margin-top:10px"><span>Reviews next days</span></div><div class="dd">${rl.next7.map(x => `${x.wd} ${x.cards}`).join(" · ")}</div>` : ""}
+    ${rl.backlog ? `<div class="dd" style="margin-top:4px">Old overdue backlog: ${rl.backlog} cards (not in the daily plan)</div>` : ""}
+    ${rl.sec_per_review ? `<div class="dd">Your speed: ${rl.sec_per_review} s a card</div>` : ""}
+    <div class="dd" style="margin-top:4px">${lh ? `Days are sized to ${lh.hours} h, your real average.` : "Days use the hours set by hand for now."}${r.capacity_mode === "fixed" ? " (fixed hours)" : ""}</div></div>`;
 }
-function phaseCard(v){
+function phaseLine(v){
   const p = v.phase_box; if (!p) return "";
   const n = p.now, pc = (c, s) => c + s ? Math.round(100 * s / (c + s)) : 0;
   const split = (lbl, x) => `<div class="line" style="margin-top:8px"><span>${lbl}</span><b>College ${hm(x.college)} · Step 1 ${hm(x.step1)}</b></div>
     <div class="bar" style="display:flex;height:9px"><i style="width:${100 - pc(x.college, x.step1)}%;background:var(--acc);border-radius:0"></i><i style="width:${pc(x.college, x.step1)}%;background:var(--pur);border-radius:0"></i></div>`;
-  const what = ph => ph.revision ? "revision only · Step 1 reviews, no new Step 1"
-    : ph.weak_uw_only ? `Step 1 ~${ph.step1_pct}%: short UWorld blocks of weak subjects only` : `Step 1 ~${ph.step1_pct}% of new study`;
-  return `<div class="card g-bb"><div class="line"><b>🧩 ${n ? esc(n.name) : "After the college exam"}</b><span class="min">${n ? (n.upcoming ? `starts ${dshort(n.from)}` : `${dshort(n.from)} – ${dshort(n.to)}`) : "Step 1 full time"}</span></div>
-    <div class="dd" style="margin-top:4px">${n ? esc(what((p.phases || []).find(x => x.name === n.name) || {step1_pct: Math.round(100 * n.share), ...n})) : ""} · reviews always come first, on top</div>
-    ${split("Today (planned)", p.today)}${split("This week (planned)", p.week)}
-    <div class="dd" style="margin-top:4px">Purple = Step 1 (B&B + UWorld), red = college topics. New work only; reviews are extra.</div>
-    ${p.change ? `<div class="dd" style="margin-top:8px;font-weight:800;color:var(--gc)">↻ ${esc(p.change)}</div>` : ""}
-    <div class="grp g-bb" style="margin-top:12px">THE PLAN TO 28 FEB</div>
-    ${(p.phases || []).map(x => `<div class="goal ${n && n.name === x.name ? "ok" : ""}"><span>${n && n.name === x.name ? "▶" : "○"} ${esc(x.name)} <span class="min">${dshort(x.from)}–${dshort(x.to)}</span></span><span class="min">${esc(what(x))}</span></div>`).join("")}
-    <div class="dd" style="margin-top:8px">Re-checked every night so college ends by ${dshort(p.college_by)}: behind on college lowers Step 1's share for the next days, ahead gives it back.</div></div>`;
+  const what = ph => ph.revision ? "revision only" : ph.weak_uw_only ? `Step 1 ~${ph.step1_pct}%, weak UWorld only` : `Step 1 ~${ph.step1_pct}%`;
+  const t = p.today, none = !t.college && !t.step1;
+  const sum = `🧩 <b>${n ? esc(n.name) : "After the exam"}</b><span class="min">${n && n.upcoming ? `from ${dshort(n.from)} · ` : ""}${none ? "no new work today" : `today College ${hm(t.college)} · Step 1 ${hm(t.step1)}`}</span>`;
+  return fold("phase", "g-bb", sum,
+    `${split("Today", p.today)}${split("This week", p.week)}
+    <div class="dd" style="margin-top:4px">Red = college, purple = Step 1. Reviews come on top.</div>
+    ${p.change ? `<div class="dd" style="margin-top:8px;font-weight:800">↻ ${esc(p.change)}</div>` : ""}
+    <div style="margin-top:10px">${(p.phases || []).map(x => `<div class="goal ${n && n.name === x.name ? "ok" : ""}"><span>${n && n.name === x.name ? "▶" : "○"} ${esc(x.name)} <span class="min">${dshort(x.from)}–${dshort(x.to)}</span></span><span class="min">${esc(what(x))}</span></div>`).join("")}</div>
+    <div class="dd" style="margin-top:6px">Checked every night so college ends by ${dshort(p.college_by)}.</div>`);
 }
-function forecastCard(v){
+function forecastLine(v){
   const f = v.forecast_box; if (!f || !f.college_end) return "";
   const rd = f.revision_days, goal = f.revision_goal || 14, ok = rd != null && rd >= goal;
   const uwLate = f.uworld_end && f.uworld_end > f.exam;
-  return `<div class="card ${ok ? "g-body" : "g-left"}"><div class="h">📅 Forecast · exam ${dshort(f.exam)}</div>
-    <div class="line"><span>Revision days before the exam</span><span class="big2 ${ok ? "ok" : "bad"}">${rd}${ok ? " ✓" : " ⚠"}</span></div>
-    <div class="dd">Last college topic ~${dshort(f.college_end)} · goal ${goal} days for revision and the timed holdout papers</div>
-    <div class="line" style="margin-top:10px"><span>UWorld finishes</span><b class="${uwLate ? "bad" : "ok"}">~${dshort(f.uworld_end)}${uwLate ? " ⚠" : " ✓"}</b></div>
-    ${f.uw_blocks_after_exam ? `<div class="dd">${f.uw_blocks_after_exam} blocks fall after the college exam</div>` : ""}
-    ${f.advice && f.advice.length ? `<div class="grp g-new" style="margin-top:12px">WHAT YOUR MENTOR SUGGESTS</div>${f.advice.map(a => `<div class="dd" style="margin-top:5px">• ${esc(a)}</div>`).join("")}` : ""}
-    ${ONLINE ? "" : restPicker(f)}</div>`;
+  const sum = `📅 <b class="${ok ? "ok" : "bad"}">${rd} revision days${ok ? " ✓" : " ⚠"}</b><span class="min">college done ~${dshort(f.college_end)} · UWorld ~${dshort(f.uworld_end)}</span>`;
+  return fold("fc", "", sum,
+    `<div class="dd">Exam ${dshort(f.exam)} · goal ${goal} revision days${uwLate && f.uw_blocks_after_exam ? ` · ${f.uw_blocks_after_exam} UWorld blocks fall after the exam` : ""}</div>
+    ${f.advice && f.advice.length ? `<div class="h" style="margin-top:10px">Suggestions</div>${f.advice.map(a => `<div class="dd" style="margin-top:4px">• ${esc(a)}</div>`).join("")}` : ""}
+    ${ONLINE ? "" : restPicker(f)}`);
 }
 function restPicker(f){
   const on = new Set(f.weekly_rest_days || []);
-  return `<div class="grp g-body" style="margin-top:12px">WEEKLY REST DAY<span class="gn">${on.size ? [...on].join(", ") : "none"}</span></div>
+  return `<div class="h" style="margin-top:12px">Weekly rest day <span class="min">${on.size ? [...on].join(", ") : "none"}</span></div>
     <div class="seg" id="rest">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => `<button data-rest="${d}" class="${on.has(d) ? "on" : ""}">${d}</button>`).join("")}</div>
-    <button class="btn" id="restsave" style="margin-top:0">Save rest day and re-plan both lists</button>
-    <div class="dd" style="margin-top:6px">No new topics, videos or UWorld on that weekday for either of you (reviews still show). Tap a day again to clear it.</div>`;
+    <button class="btn" id="restsave" style="margin-top:0">Save rest day</button>
+    <div class="dd" style="margin-top:6px">No new work that day for either of you; reviews still show. Tap again to clear.</div>`;
 }
 let FORM = null;
 function daylogCard(v){
@@ -696,19 +674,18 @@ function daylogCard(v){
   if (!FORM || FORM.key !== P + f.day) FORM = {key: P + f.day, day: f.day, type: f.type, rows: f.tasks.map(t => ({...t})), extra: f.extra_min, note: f.note};
   const forYest = FORM.day !== f.day;
   const y = forYest ? (v.day_log || {})[FORM.day] || {} : null;
-  return `<div class="grp g-body">HOW WAS TODAY?<span class="gn">${f.saved && !forYest ? "saved " + esc((f.saved_at || "").slice(11)) : "private · this PC only"}</span></div>
+  return `<div class="grp g-body">HOW WAS TODAY?<span class="gn">${f.saved && !forYest ? "saved " + esc((f.saved_at || "").slice(11)) : ""}</span></div>
    <div class="card g-body" id="daylog">
     <div class="seg" id="dlday"><button data-day="${f.day}" class="${forYest ? "" : "on"}">Today ${dshort(f.day)}</button><button data-day="${f.yesterday}" class="${forYest ? "on" : ""}">Yesterday${f.yesterday_saved ? " ✓" : ""}</button></div>
-    <div class="dd">What kind of day was it?</div>
+    <div class="dd">What kind of day?</div>
     <div class="seg" id="dltype">${f.types.map(t => `<button data-type="${t}" class="${(FORM.type || "normal") === t ? "on" : ""}">${TYPE_LABEL[t]}</button>`).join("")}</div>
-    ${forYest ? `<div class="dd">Yesterday's ticked tasks are already counted at their estimate. Add anything else below.</div>`
-      : FORM.rows.length ? `<div class="dd">Real minutes for what you ticked (filled with the estimate, change it):</div>
+    ${forYest ? `<div class="dd">Ticked tasks already count. Add anything extra.</div>`
+      : FORM.rows.length ? `<div class="dd">Minutes spent (change if different):</div>
       ${FORM.rows.map((t, i) => `<div class="frow"><span>${esc(t.title)}</span><input type="number" min="0" max="900" inputmode="numeric" data-row="${i}" value="${t.min}"></div>`).join("")}`
-      : `<div class="dd">No reading or video ticked yet today: Anki time is counted on its own.</div>`}
-    <div class="frow"><span>Extra study not on the list (min)</span><input type="number" min="0" max="900" inputmode="numeric" id="dlextra" value="${forYest ? (y.extra_min || 0) : FORM.extra || 0}"></div>
-    <textarea class="fnote" id="dlnote" maxlength="2000" placeholder="Anything your mentor should know (stays on this PC)">${esc(forYest ? (y.note || "") : FORM.note || "")}</textarea>
-    <button class="btn" id="dlsave">Save check-in</button>
-    <div class="dd" style="margin-top:6px">Rest, family and sick days are never "behind": the night check-in moves their work. A light/tired day makes your next day lighter.</div></div>`;
+      : `<div class="dd">Nothing to time yet. Anki time counts by itself.</div>`}
+    <div class="frow"><span>Extra study (min)</span><input type="number" min="0" max="900" inputmode="numeric" id="dlextra" value="${forYest ? (y.extra_min || 0) : FORM.extra || 0}"></div>
+    <textarea class="fnote" id="dlnote" maxlength="2000" placeholder="Note for your mentor (optional, stays on this PC)">${esc(forYest ? (y.note || "") : FORM.note || "")}</textarea>
+    <button class="btn" id="dlsave">Save</button></div>`;
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b || !CUR || ONLINE) return;
@@ -719,7 +696,7 @@ document.addEventListener("click", async e => {
     const days = [...document.querySelectorAll("#rest button.on")].map(x => x.dataset.rest);
     if (days.length > 2){ toast("Pick at most two rest days a week.", "bad"); return; }
     b.disabled = true; b.textContent = "Re-planning both lists…"; BUSY++;
-    try { const j = await post("/api/weekly_rest", {p: P, days}); toast(`Weekly rest: ${days.join(", ") || "none"}. Both lists re-planned · ${j.revision_days} revision days before the exam.`, "warn"); }
+    try { const j = await post("/api/weekly_rest", {p: P, days}); toast(`Rest day saved: ${days.join(", ") || "none"}. Both plans updated · ${j.revision_days} revision days.`, "warn"); }
     catch(err){ toast(`Not saved. ${err.message}`, "bad"); }
     BUSY--; load(); return;
   }
@@ -729,7 +706,7 @@ document.addEventListener("click", async e => {
       document.querySelectorAll("#daylog input[data-row]").forEach(inp => { const t = FORM.rows[+inp.dataset.row]; t.min = +inp.value || 0; tasks[t.id] = {min: t.min, title: t.title, est: t.est}; });
     const body = {p: P, day: FORM.day, type: FORM.type || "normal", tasks, extra_min: +($("dlextra").value) || 0, note: $("dlnote").value};
     b.disabled = true; BUSY++;
-    try { await post("/api/daylog", body); FORM.extra = body.extra_min; FORM.note = body.note; toast(`Check-in saved for ${dshort(FORM.day)}. Your mentor reads it tonight.`, "warn"); }
+    try { await post("/api/daylog", body); FORM.extra = body.extra_min; FORM.note = body.note; toast(`Saved for ${dshort(FORM.day)}. Your mentor reads it tonight.`, "warn"); }
     catch(err){ toast(`Check-in not saved. ${err.message}`, "bad"); }
     BUSY--; FORM = null; load();
   }
