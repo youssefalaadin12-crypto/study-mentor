@@ -319,6 +319,8 @@ async function onlineView(p, d){
     if (e.type === "skip") t.skipped = e.on; else { t.done = e.done; t.ticked = e.done; t.unconfirmed = false; if (e.done) t.skipped = false; }
   }
   v.onlineGen = data.generated;
+  // 18 Dec 2026: the online copy's check-in form (no saved answers in it); answers are locked with the PC's key
+  if (v.daylog_public && v.checkin_key && window.crypto && crypto.subtle) v.daylog_form = v.daylog_public;
   v.offline = got.offline;
   if (!got.offline) try { await flushEvents(); } catch(e) { v.uploadErr = e.message; }
   v.pending = myEvents().filter(e => !e.sent).length;
@@ -493,7 +495,7 @@ function render(v){
   $("list").innerHTML = html;
   if (pv) { foot(v); return; }
   // 4. evening check-in (PC only)
-  if (!ONLINE) $("list").insertAdjacentHTML("beforeend", daylogCard(v));
+  if (!ONLINE || v.daylog_form) $("list").insertAdjacentHTML("beforeend", daylogCard(v));
   else if (!pv) $("list").insertAdjacentHTML("beforeend", onlineFormCard(v));
 
   // one line each for the phase and the forecast, then everything else under "More"
@@ -680,6 +682,22 @@ function restPicker(f){
 }
 const WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 let FORM = null;
+// 18 Dec 2026 (Youssef: "build encrypted form"): lock a check-in with the PC's public key (RSA-OAEP, SHA-256).
+// Only the PC holds the key that opens it; the repo (public) sees only locked pieces and when they were sent.
+async function lockCheckin(obj, jwk){
+  const key = await crypto.subtle.importKey("jwk", {kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RSA-OAEP-256", ext: true},
+                                            {name: "RSA-OAEP", hash: "SHA-256"}, false, ["encrypt"]);
+  const bytes = new TextEncoder().encode(JSON.stringify(obj)), parts = [];
+  for (let i = 0; i < bytes.length; i += 190){
+    const c = new Uint8Array(await crypto.subtle.encrypt({name: "RSA-OAEP"}, key, bytes.slice(i, i + 190)));
+    let bin = ""; c.forEach(x => bin += String.fromCharCode(x)); parts.push(btoa(bin));
+  }
+  return {v: 1, kid: jwk.kid, parts};
+}
+function sentCheckin(p, day){
+  const e = myEvents().filter(x => x.type === "daylog" && x.p === p && x.date === day && x.sent).pop();
+  return e ? new Date(e.ts).toTimeString().slice(0, 5) : null;
+}
 // 18 Dec 2026 (Youssef: "the evening form shows on the PC but not on the phone"): the phone opens the online copy,
 // and the form is never on it, so the check-in (day type, load, minutes, notes) stays off GitHub. Point to the PC copy.
 function onlineFormCard(v){
@@ -691,14 +709,16 @@ function onlineFormCard(v){
    </div>`;
 }
 function daylogCard(v){
-  const f = v.daylog_form; if (!f || ONLINE) return "";
+  const f = v.daylog_form; if (!f) return "";
+  const sentAt = ONLINE ? sentCheckin(P, f.day) : null;
   if (!FORM || FORM.key !== P + f.day) FORM = {key: P + f.day, day: f.day, type: f.type, load: f.load || "just_right", rows: f.tasks.map(t => ({...t})), extra: f.extra_min, note: f.note};
   const forYest = FORM.day !== f.day;
   const y = forYest ? (v.day_log || {})[FORM.day] || {} : null;
   const ld = forYest ? (y.load || "just_right") : FORM.load;
   // 18 Dec 2026: name the study day, also after midnight ("How was Thursday 17 Dec?")
-  return `<div class="grp g-body">HOW WAS ${esc((forYest ? WD[new Date(FORM.day + "T12:00").getDay()] + " " + dshort(FORM.day) : f.label).toUpperCase())}?<span class="gn">${f.saved && !forYest ? "saved " + esc((f.saved_at || "").slice(11)) : ""}</span></div>
+  return `<div class="grp g-body">HOW WAS ${esc((forYest ? WD[new Date(FORM.day + "T12:00").getDay()] + " " + dshort(FORM.day) : f.label).toUpperCase())}?<span class="gn">${f.saved && !forYest ? "saved " + esc((f.saved_at || "").slice(11)) : sentAt && !forYest ? "sent " + esc(sentAt) : ""}</span></div>
    <div class="card g-body" id="daylog">
+    ${ONLINE ? `<div class="dd">${sentAt && !forYest ? `Sent at ${esc(sentAt)}. ` : ""}Your answers are locked on this phone so only the PC can read them. The PC closes the day and plans the next one a few minutes after it gets them (it has to be on).</div>` : ""}
     ${f.closed && !forYest ? `<div class="dd">${esc(f.label)} is closed and the next study day is planned (see Tomorrow). You can still correct it here.</div>` : ""}
     ${f.after_midnight && !forYest && !f.closed ? `<div class="dd">It's after midnight: this is still ${esc(f.label)}'s study night. Saving closes it and plans the next day.</div>` : ""}
     <div class="seg" id="dlday"><button data-day="${f.day}" class="${forYest ? "" : "on"}">${esc(f.label.split(" ")[0])} (this study day)</button><button data-day="${f.yesterday}" class="${forYest ? "on" : ""}">${esc(f.yesterday_label)}${f.yesterday_saved ? " ✓" : ""}</button></div>
@@ -712,11 +732,11 @@ function daylogCard(v){
       ${FORM.rows.map((t, i) => `<div class="frow"><span>${esc(t.title)}${t.unit_label ? `<br><span class="min">${t.unit_label}: <input class="u" type="number" min="0" max="900" inputmode="numeric" data-unit="${i}" value="${t.units ?? ""}"></span>` : ""}</span><input type="number" min="0" max="900" inputmode="numeric" data-row="${i}" value="${t.min}"></div>`).join("")}`
       : `<div class="dd">Nothing ticked yet. Anki time counts by itself.</div>`}
     <div class="frow"><span>Extra study (min)</span><input type="number" min="0" max="900" inputmode="numeric" id="dlextra" value="${forYest ? (y.extra_min || 0) : FORM.extra || 0}"></div>
-    <textarea class="fnote" id="dlnote" maxlength="2000" placeholder="Note for your mentor (optional, stays on this PC)">${esc(forYest ? (y.note || "") : FORM.note || "")}</textarea>
-    <button class="btn" id="dlsave">${forYest || f.closed ? "Save" : "Save and close " + esc(f.label.split(" ")[0])}</button></div>`;
+    <textarea class="fnote" id="dlnote" maxlength="2000" placeholder="${ONLINE ? "Note for your mentor (optional, locked: only the PC reads it)" : "Note for your mentor (optional, stays on this PC)"}">${esc(forYest ? (y.note || "") : FORM.note || "")}</textarea>
+    <button class="btn" id="dlsave">${ONLINE ? (sentAt && !forYest ? "Send again" : "Send to the PC") : forYest || f.closed ? "Save" : "Save and close " + esc(f.label.split(" ")[0])}</button></div>`;
 }
 document.addEventListener("click", async e => {
-  const b = e.target.closest("button"); if (!b || !CUR || ONLINE) return;
+  const b = e.target.closest("button"); if (!b || !CUR || ONLINE && !b.closest("#daylog")) return;
   if (b.dataset.type && b.closest("#dltype")){ FORM.type = b.dataset.type; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); return; }
   if (b.dataset.load && b.closest("#dlload")){ FORM.load = b.dataset.load; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); return; }
   if (b.dataset.day && b.closest("#dlday")){ FORM.day = b.dataset.day; const y = (CUR.day_log || {})[FORM.day]; if (FORM.day !== CUR.daylog_form.day){ FORM.type = (y && y.type) || "normal"; if (FORM.type === "light") FORM.type = "normal"; FORM.load = (y && y.load) || "just_right"; } else { FORM.type = CUR.daylog_form.type; FORM.load = CUR.daylog_form.load || "just_right"; } render(CUR); return; }
@@ -746,6 +766,15 @@ document.addEventListener("click", async e => {
     const prev = FORM.day !== CUR.daylog_form.day ? (CUR.day_log || {})[FORM.day] : null;
     if (prev && prev.tasks) Object.assign(tasks, prev.tasks);   // the day before: keep what was saved for it
     const body = {p: P, day: FORM.day, type: FORM.type || "normal", load: FORM.load || "just_right", tasks, extra_min: +($("dlextra").value) || 0, note: $("dlnote").value};
+    if (ONLINE){   // 18 Dec 2026: lock it with the PC's key, then send it the same way as ticks
+      b.disabled = true; b.textContent = "Locking and sending…"; BUSY++;
+      try {
+        const enc = await lockCheckin(body, CUR.checkin_key);
+        const r = await onlineEvent({type: "daylog", p: P, date: FORM.day, id: "daylog:" + FORM.day, enc});
+        toast(r.uploaded ? `Sent for ${dshort(FORM.day)}, locked. The PC closes the day a few minutes after it gets it.` : `Kept on this phone, not sent yet. ${r.why}`, r.uploaded ? "warn" : "bad");
+      } catch(err){ toast(`Check-in not sent. ${err.message}`, "bad"); }
+      BUSY--; render(CUR); return;
+    }
     b.disabled = true; b.textContent = "Saving and re-planning…"; BUSY++;
     try { const j = await post("/api/daylog", body); FORM.extra = body.extra_min; FORM.note = body.note;
       toast(j.closed ? `Saved. ${dshort(FORM.day)} is closed; ${j.next_label || "the next day"} is planned.` : `Saved for ${dshort(FORM.day)}.`, "warn"); }
