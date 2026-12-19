@@ -454,6 +454,169 @@ details.tips>summary{margin:0;display:inline-flex;padding:6px 12px;border-radius
 .hint{font-size:12px;color:var(--faint);margin-top:8px;font-weight:600}
 .v3rest details.sub>summary{margin:12px 0 0}
 .v3rest #rest{margin-top:10px}
+/* ---- Week tab + "More" panel · 19 Dec 2026 (Youssef: "redesign this tab", "this tab is untouched... ugly").
+   v3 rules: college = amber, USMLE = sky (Pookie: burnt orange, indigo). Red = missed, green = made up. ---- */
+.wkhero{padding:18px 18px 16px}
+.wknav{display:flex;align-items:center;gap:10px}
+.wkt{flex:1;text-align:center;min-width:0}
+.wkt span{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+.wkt b{display:block;font:800 clamp(22px,4.4vw,30px)/1.1 var(--fd);letter-spacing:-.02em;margin-top:2px}
+.wkarr{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:var(--chip);font:700 24px/1 var(--fd);color:var(--tx);display:grid;place-items:center;padding:0 0 3px}
+.wkarr:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.wkarr:disabled{opacity:.3;cursor:default}
+.wkchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0 4px}
+.wkchips .chip{font-weight:700}
+.wkchips .wkexc{border-color:color-mix(in srgb,var(--c2) 45%,var(--line))}
+.wkbk{cursor:pointer;background:var(--accbg)!important;color:var(--acc)!important;border-color:var(--acc)!important}
+.wkl{margin-top:14px}
+.wkl .spk span:last-child{color:var(--tx)} .wkl .spk b{font-size:15px}
+.wkl .bar{height:9px;margin-top:6px}
+.wkl.c .bar{background:color-mix(in srgb,var(--c1) 16%,transparent)} .wkl.c .bar i{background:linear-gradient(90deg,var(--c1),var(--c2))}
+.wkl.u .bar{background:color-mix(in srgb,var(--u1) 16%,transparent)} .wkl.u .bar i{background:linear-gradient(90deg,var(--u1),var(--u2))}
+.wkl.c .spk>span:first-child{color:var(--cTx)} .wkl.u .spk>span:first-child{color:var(--uTx)}
+.wkm{font-style:normal;color:var(--red);font-weight:700}
+.wklg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:11.5px;font-weight:700;color:var(--mut)}
+.wklg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-.5px}
+.wklg i.c{background:linear-gradient(135deg,var(--c1),var(--c2))} .wklg i.u{background:linear-gradient(135deg,var(--u1),var(--u2))}
+.wklg i.mi{background:none;border:2px solid var(--red)} .wklg i.mu{background:var(--grn)}
+
+/* the 7-day strip */
+.wkstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0}
+.wkd{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 8px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--tx);text-decoration:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);min-height:98px;transition:border-color .15s,transform .15s}
+.wkd:hover{border-color:var(--line2);transform:translateY(-1px)}
+.wkd small{font-size:11px;font-weight:700;color:var(--mut)}
+.wkd b{font:800 19px/1 var(--fn)}
+.wkd em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--faint);min-height:14px;white-space:nowrap}
+.wkd.td{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.wkd.td em{color:var(--acc)}
+.wkd.rest{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--nt2) 30%,transparent) 0 5px,transparent 5px 10px),var(--card)}
+.wkd.past:not(.td){opacity:.82}
+.wkd.hasmiss em{color:var(--red)}
+.dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:44px;min-height:9px;margin:3px 0 1px}
+.dots i{width:8px;height:8px;border-radius:50%;border:1.6px solid var(--nt);box-sizing:border-box}
+.dots i.c{border-color:var(--c2)} .dots i.u{border-color:var(--u2)} .dots i.g{border-color:var(--nt);border-radius:2px}
+.dots i.c.done{background:linear-gradient(135deg,var(--c1),var(--c2));border-color:transparent}
+.dots i.u.done{background:linear-gradient(135deg,var(--u1),var(--u2));border-color:transparent}
+.dots i.g.done{background:var(--nt);border-color:transparent}
+.dots i.missed{border-color:var(--red);background:color-mix(in srgb,var(--red) 30%,transparent)}
+.dots i.made_up{background:var(--grn);border-color:transparent}
+.dots i.moved{border-style:dashed;opacity:.55}
+
+/* one card per day */
+.wkdays{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.wkday{margin:0;padding:14px 16px;scroll-margin:90px;transition:box-shadow .3s}
+.wkday.flash{box-shadow:0 0 0 2px var(--acc)}
+.wkday.td{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+.wkday.rest{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--nt2) 18%,transparent) 0 6px,transparent 6px 12px),var(--card)}
+.wkday.past .wki.done .nm{color:var(--mut)}
+.wkdh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.wkdh b{font:800 15.5px/1.2 var(--fd)}
+.tdy{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--btnbg);color:var(--btntx)}
+.wkds{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--mut);white-space:nowrap}
+.wkds.bad{color:var(--red)}
+.wkex{font-size:13px;font-weight:700;padding:7px 10px;margin:6px 0;border-radius:11px;color:var(--cTx);background:color-mix(in srgb,var(--c2) 12%,transparent);border:1px solid color-mix(in srgb,var(--c2) 30%,transparent)}
+.wki{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.wkdh+.wki,.wkex+.wki{border-top:0}
+.wki .st{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;border:2px solid var(--nt);box-sizing:border-box}
+.wki.c .st{border-color:var(--c2)} .wki.u .st{border-color:var(--u2)} .wki.g .st{border-color:var(--nt);border-radius:8px}
+.wki.c.done .st{background:linear-gradient(135deg,var(--c1),var(--c2));border-color:transparent}
+.wki.u.done .st{background:linear-gradient(135deg,var(--u1),var(--u2));border-color:transparent}
+.wki.g.done .st{background:var(--nt);border-color:transparent}
+.wki.today .st{box-shadow:inset 0 0 0 4px var(--card),inset 0 0 0 10px var(--acc)}
+.wki.missed .st{border-color:var(--red);color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+.wki.made_up .st{background:var(--grn);border-color:transparent}
+.wki.moved .st{border-style:dashed;color:var(--mut)}
+.wki.moved .nm{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--faint)}
+.wki .nm{flex:1;min-width:0;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.wki .nm small{display:block;font-size:11.5px;font-weight:600;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wki .kp{flex:none;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;color:var(--mut);background:var(--chip)}
+.wki.c .kp{color:var(--cTx);background:color-mix(in srgb,var(--c2) 13%,transparent)}
+.wki.u .kp{color:var(--uTx);background:color-mix(in srgb,var(--u2) 13%,transparent)}
+.wki .tg{flex:none;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;color:var(--mut);background:var(--chip)}
+.wki.missed .tg{color:var(--red);background:color-mix(in srgb,var(--red) 13%,transparent)}
+.wki.made_up .tg{color:var(--grn);background:color-mix(in srgb,var(--grn) 13%,transparent)}
+.wkno{font-size:13px;color:var(--faint);font-weight:600;padding:4px 0 2px}
+@media (min-width:1080px){
+ .wkdays{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .wkhero{padding:22px 24px 18px}
+ .wkd{min-height:112px;padding:12px 4px 10px}
+ .wkd b{font-size:22px}
+}
+
+/* side column on the Week tab */
+.wkmiss .bar{height:8px;margin:-4px 0 8px;background:color-mix(in srgb,var(--red) 14%,transparent)}
+.wkmiss .bar i{background:var(--grn)}
+.wkmr{display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}
+.wkmr .dch{flex:none;font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;background:var(--chip);color:var(--mut);white-space:nowrap}
+.wkmr .ln{flex:none;width:8px;height:8px;border-radius:50%;background:var(--nt)}
+.wkmr .ln.c{background:var(--c2)} .wkmr .ln.u{background:var(--u2)}
+.wkmr .nm{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wkmr b{flex:none;font-size:11.5px;font-weight:800;color:var(--red)}
+.wkmr.ok b{color:var(--grn)} .wkmr.ok .nm{color:var(--mut)}
+.wknum .tile b small{font-size:13px;color:var(--mut);font-weight:700}
+.gd{display:flex;gap:3px;margin-top:4px}
+.gd i{width:9px;height:9px;border-radius:3px;background:var(--chip);border:1px solid var(--line2)}
+.gd i.on{background:var(--nt);border-color:transparent}
+.wkbio{display:flex;flex-direction:column;gap:2px;margin-top:12px;padding:10px 12px;border-radius:12px;font-size:12.5px;background:var(--chip);border-left:3px solid var(--grn)}
+.wkbio span{font-weight:800;color:var(--mut);font-size:11.5px}
+.wkbio b{font-weight:700;line-height:1.4}
+.wkbio.bad{border-left-color:var(--amb)} .wkbio.bad b{color:var(--amb)}
+
+/* "More": summary chips, then one block per part */
+details.more>summary .mochips{display:flex;gap:5px;overflow:hidden;margin-left:6px}
+.moc{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--chip);color:var(--mut);border:1px solid var(--line)}
+.moc i{font-style:normal;font-size:11px}
+section.mo{padding:16px 0;border-top:1px solid var(--line2)}
+.in>section.mo:first-child,details.more .in>.grp:first-child{border-top:0;padding-top:4px;margin-top:4px}
+section.mo .v3h{margin-bottom:10px}
+section.mo .ico{width:34px;height:34px;border-radius:11px;font-size:16px}
+.mpct{flex:none;font:800 13px/1 var(--fn);padding:5px 9px;border-radius:99px;background:color-mix(in srgb,var(--amb) 16%,transparent);color:var(--amb)}
+.mpct.ok{background:color-mix(in srgb,var(--grn) 16%,transparent);color:var(--grn)}
+.mbig{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mbig b{font:800 26px/1.05 var(--fn);letter-spacing:-.02em}
+.mbig span{font-size:13px;font-weight:600;color:var(--mut)}
+.mbig.sm b{font-size:19px}
+.mrow{display:flex;align-items:center;gap:10px}
+.mrow .mk{flex:none;width:74px;font-size:12px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--mut)}
+.mrow .mbig{flex:1}
+section.mo .bar{height:8px;margin-top:8px}
+section.mo .bar i{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 60%,var(--tx) 0%),var(--acc))}
+.mchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.mchips .ml{font-size:11.5px;font-weight:800;color:var(--mut)}
+.mchips .pill{font-size:12px;padding:4px 9px}
+.mwk,.mrv{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;margin-top:12px}
+.mwk>div,.mrv>div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mut);font-weight:700}
+.mwk .n,.mrv .n{font:800 11px/1 var(--fn);color:var(--tx);min-height:11px}
+.mwk .bx,.mrv .bx{position:relative;width:100%;max-width:30px;height:74px;border-radius:8px;background:var(--chip);overflow:hidden}
+.mwk .bx i{position:absolute;bottom:0;left:0;right:0;display:block}
+.mwk .bx i.p{border:1.5px dashed var(--nt);border-bottom:0;border-radius:7px 7px 0 0;box-sizing:border-box;background:none}
+.mwk .bx i.r{left:5px;right:5px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 55%,var(--tx) 0%),var(--acc))}
+.mwk .fut{opacity:.5}
+.mwk .td small{color:var(--acc)} .mwk .td .bx{box-shadow:0 0 0 2px var(--acc)}
+.mwk em{font-style:normal;font-size:10px;color:var(--faint);min-height:12px}
+.mlg{display:flex;gap:14px;margin-top:8px;font-size:11.5px;font-weight:700;color:var(--mut)}
+.mlg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.mlg i.p{border:1.5px dashed var(--nt)} .mlg i.r{background:var(--acc)}
+.mrv .bx i{position:absolute;bottom:0;left:4px;right:4px;display:block;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,var(--nt),var(--nt2))}
+section.mo .tip b{color:var(--tx)}
+.tip.warnt{border-left:3px solid var(--amb)} .tip.badt{border-left:3px solid var(--red);color:var(--tx)}
+/* road to the exam: a stepper */
+.road{position:relative;margin-top:4px}
+.rs{position:relative;display:flex;gap:12px;padding:0 0 12px}
+.rs:not(:last-child):before{content:"";position:absolute;left:7px;top:18px;bottom:0;width:2px;background:var(--line2)}
+.rs .nd{flex:none;width:16px;height:16px;margin-top:2px;border-radius:50%;border:2.5px solid var(--c2);background:var(--card);box-sizing:border-box;z-index:1}
+.rs.dn .nd{background:linear-gradient(135deg,var(--c1),var(--c2));border-color:transparent}
+.rs.pend .nd{border-style:dashed;border-color:var(--nt)}
+.rs.u .nd{border-color:var(--u2)}
+.rs.ex .nd{border-color:var(--tx);background:var(--tx)}
+.rb{flex:1;min-width:0}
+.rt{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.rt span{font-size:12.5px;font-weight:700;color:var(--mut);white-space:nowrap}
+.rs.c .bar{background:color-mix(in srgb,var(--c1) 16%,transparent);height:7px;margin-top:6px}
+.rs.c .bar i{background:linear-gradient(90deg,var(--c1),var(--c2))}
+.rs .pr span{margin-top:6px;font-weight:800;color:var(--cTx)}
+.soon{display:inline-block;margin-top:5px;font-size:11.5px;font-weight:700;color:var(--faint);padding:2px 8px;border-radius:99px;border:1px dashed var(--line2)}
+.layout>aside section.mo .rt{flex-wrap:nowrap}
 </style>
 </head>
 <body data-theme="Youssef" data-look="aurora">
@@ -561,12 +724,12 @@ function paint(){
   document.querySelectorAll(".who button").forEach(b => b.classList.toggle("on", b.dataset.p === P));
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.d === D));
 }
-document.querySelectorAll(".tabs button").forEach(b => { b.onclick = () => { D = b.dataset.d; paint(); load(); }; });
+document.querySelectorAll(".tabs button").forEach(b => { b.onclick = () => { D = b.dataset.d; WOFF = 0; paint(); load(); }; });
 // switching profile: never leave the other person's list on screen while the new one loads
 function clearView(){
   ["stale","load","now","list","week","prog","err"].forEach(id => $(id).innerHTML = "");
   $("banner").textContent = (P === "Pookie" ? "🌸 Pookie · " : "Youssef · ") + "loading…";
-  $("college").textContent = ""; $("foot").textContent = ""; CUR = null;
+  $("college").textContent = ""; $("foot").textContent = ""; CUR = null; WOFF = 0;
 }
 
 // ---------- online copy (GitHub Pages): read data.json, save taps to events.json
@@ -825,30 +988,8 @@ function render(v){
 
   // one line each for the phase and the forecast, then everything else under "More"
   $("prog").innerHTML = phaseLine(v) + forecastLine(v)
-    + fold("more", "more", "<b>More</b><span class=\"min\">yesterday · real time · road to the exam · alerts</span>",
-        yesterdayCard(v) + (ONLINE ? "" : timeCard(v)) + roadCard(v) + tkAlerts(v));
+    + moreFold(v);
   foot(v);
-}
-// last night's numbers (the mentor note says it in words; the numbers live under More)
-function yesterdayCard(v){
-  const ci = v.checkin && v.checkin.profiles && v.checkin.profiles[P];
-  const ciAge = v.checkin ? Math.round((new Date(v.day) - new Date(v.checkin.date)) / 864e5) : 9;
-  if (!ci || ciAge !== 1) return "";
-  const tgtH = v.cap && v.cap.learned ? v.cap.learned : ci.planned_h;
-  const sp = tgtH ? Math.round(100 * (ci.studied_min || 0) / (tgtH * 60)) : 0;
-  return `<div class="card"><div class="line"><b>🌙 Yesterday</b><span class="min">${esc(ci.verdict || "")}</span></div>
-    <div class="line" style="margin-top:6px"><span>Studied</span><b>${hm(ci.studied_min || 0)} of ${tgtH} h</b></div>${bar(sp)}
-    ${ci.moved && ci.moved.length ? `<div class="dd" style="margin-top:6px">Moved: ${ci.moved.map(esc).join(" · ")}</div>` : ""}</div>`;
-}
-function roadCard(v){
-  const pr = v.progress; if (!pr) return "";
-  const cp = Math.round(100 * pr.cardio_done / pr.cardio_total);
-  return `<div class="card"><div class="h">Road to the exam · ${dshort(pr.exam)}</div>
-    ${pr.systems.map((s, i) => `<div class="line"><span><b>${esc(s.name)}</b>${i === 0 ? ` · ${pr.cardio_done}/${pr.cardio_total}` : s.pending ? " · list not made yet" : ""}</span><span class="min">~${dshort(s.end)}</span></div>
-      ${bar(i === 0 ? cp : s.units && s.done ? Math.round(100 * s.done / s.units) : 0)}`).join("")}
-    ${pr.step1_end ? `<div class="line"><span><b>Step 1 first pass</b></span><span class="min">~${dshort(pr.step1_end)}</span></div>` : ""}
-    <div class="line"><span><b>Biochem</b></span><span class="${v.week.ok ? "ok" : "bad"}" style="font-size:12.5px;font-weight:700;text-align:right">${esc(v.week.text)}</span></div>
-    ${(pr.flags || []).length ? `<div class="dd" style="margin-top:8px">${pr.flags.map(f => `⚠ ${esc(f)}`).join("<br>")}</div>` : ""}</div>`;
 }
 function foot(v){
   const checked = clock(new Date());
@@ -859,7 +1000,94 @@ function foot(v){
   }
   $("foot").textContent = `${v.live ? "Live" : "Not live"} · Anki numbers ${F.at || "?"}${F.otherDay ? " (" + dshort(F.snapDay) + ")" : ""} · checked ${checked}${v.online && v.online.ok === false ? " · online copy failing" : ""}`;
 }
+// ---------- Week tab · 19 Dec 2026 (Youssef: "redesign this tab, and I want it weekly updated"). The study week runs
+// Saturday to Friday and rolls over by itself (server.py week_goals); ‹ › show last week and next week. Two meaning
+// colours only, as in v3: college and USMLE. Red = missed, green = made up. Display only: no planning logic here.
+let WOFF = 0;   // 0 = this week, -1 = last week, 1 = next week (kept across the 1-minute refresh)
+const WK_ST = {done: ["✓", "Done"], made_up: ["↺", "Made up"], missed: ["✗", "Missed"], moved: ["→", "Moved on"],
+               today: ["", "Today"], planned: ["", ""]};
+const WK_KIND = {topic: "Topic", video: "B&B", uworld: "UWorld"};
+const wkRange = w => { const [a, b] = [w.from, w.to].map(dshort); return a.split(" ")[1] === b.split(" ")[1] ? `${a.split(" ")[0]} – ${b}` : `${a} – ${b}`; };
+const wkCount = xs => ({done: xs.filter(x => x.state === "done" || x.state === "made_up").length,
+                        miss: xs.filter(x => x.state === "missed").length, n: xs.filter(x => x.state !== "moved").length});
+const wkShort = s => (s || "").replace(/\s*·\s*block (\d+) of (\d+)/, " · $1/$2");
 function weekView(v){
+  const all = {"-1": v.week_goals_prev, "0": v.week_goals, "1": v.week_goals_next};
+  if (!v.week_goals || !v.week_goals.days) return weekViewOld(v);   // an older server.py: the old list
+  if (!all[WOFF]) WOFF = 0;
+  const w = all[WOFF], items = w.days.flatMap(d => d.items);
+  const real = {};
+  if (WOFF === 0 && v.realtime) for (const d of v.realtime.week || []) real[d.day] = d;
+  const C = wkCount(items.filter(x => x.lane === "c")), U = wkCount(items.filter(x => x.lane === "u"));
+  const rest = w.days.filter(d => d.rest), exams = w.days.filter(d => d.exams.length);
+  const lane = (cls, lbl, x) => `<div class="wkl ${cls}"><div class="spk"><span>${lbl}</span><span><b>${x.done}</b> / ${x.n}${x.miss ? ` <em class="wkm">· ${x.miss} missed</em>` : ""}</span></div>
+      <div class="bar"><i style="width:${x.n ? 100 * x.done / x.n : 0}%"></i></div></div>`;
+  const hero = `<div class="card wkhero">
+    <div class="wknav">
+      <button class="wkarr" data-wk="${WOFF - 1}" ${all[WOFF - 1] ? "" : "disabled"} aria-label="Last week" title="Last week">‹</button>
+      <div class="wkt"><span>${esc(w.label)}</span><b>${wkRange(w)}</b></div>
+      <button class="wkarr" data-wk="${WOFF + 1}" ${all[WOFF + 1] ? "" : "disabled"} aria-label="Next week" title="Next week">›</button>
+    </div>
+    <div class="wkchips">${w.day_n ? `<span class="chip">Day ${w.day_n} of 7</span>` : ""}
+      ${rest.map(d => `<span class="chip">🌿 ${d.wd} rest</span>`).join("")}
+      ${exams.map(d => `<span class="chip wkexc">📝 ${d.wd} exam</span>`).join("")}
+      ${WOFF ? `<button class="chip wkbk" data-wk="0">Back to this week</button>` : ""}</div>
+    ${lane("c", "College topics", C)}${lane("u", "USMLE · B&amp;B + UWorld", U)}
+    <div class="wklg"><span><i class="c"></i>College</span><span><i class="u"></i>USMLE</span><span><i class="mi"></i>Missed</span><span><i class="mu"></i>Made up</span></div></div>`;
+  const strip = `<div class="wkstrip">${w.days.map(d => {
+    const r = real[d.date], tag = d.exams.length ? "exam" : d.rest ? "rest" : d.off ? d.off : d.today ? "today"
+      : r && r.real ? (r.real >= 60 ? (r.real / 60).toFixed(1) + " h" : r.real + "m") : "";
+    return `<a class="wkd ${d.today ? "td" : ""} ${d.rest || d.off ? "rest" : ""} ${d.past ? "past" : ""} ${d.missed ? "hasmiss" : ""}" href="#wk-${d.date}" title="${esc(d.wd + " " + d.dnum + " " + d.mon)}: ${d.done} done${d.missed ? ", " + d.missed + " missed" : ""}">
+      <small>${d.wd}</small><b>${d.dnum}</b>
+      <span class="dots">${d.items.map(x => `<i class="${x.lane} ${x.state}"></i>`).join("")}${d.gym ? `<i class="g ${d.gym_done ? "done" : ""}"></i>` : ""}</span>
+      <em>${esc(tag)}</em></a>`; }).join("")}</div>`;
+  const row = x => {
+    const [ic, lbl] = WK_ST[x.state] || ["", ""];
+    const tag = x.state === "missed" || x.state === "made_up" || x.state === "moved" ? `<span class="tg">${lbl}</span>` : `<span class="kp">${WK_KIND[x.kind] || ""}</span>`;
+    return `<div class="wki ${x.lane} ${x.state}"><span class="st">${ic}</span>
+      <span class="nm" title="${esc(x.name + (x.part ? " · " + x.part : ""))}">${esc(wkShort(nofa(x.name)))}${x.carry || x.part ? `<small>${x.carry ? "rest of the reading" : esc(x.part)}</small>` : ""}</span>${tag}</div>`;
+  };
+  const dayCard = d => {
+    const n = d.items.filter(x => x.state !== "moved").length;
+    const head = d.exams.length ? "Exam day" : d.rest ? "Rest day" : d.off ? (TYPE_LABEL[d.off] || d.off) + " day" : !n ? "" : d.past || d.today ? `${d.done}/${n} done` : `${n} planned`;
+    return `<div class="card wkday ${d.today ? "td" : ""} ${d.rest || d.off ? "rest" : ""} ${d.past ? "past" : ""}" id="wk-${d.date}">
+      <div class="wkdh"><b>${d.wd} ${d.dnum} ${d.mon}</b>${d.today ? `<span class="tdy">Today</span>` : ""}<span class="wkds ${d.missed ? "bad" : ""}">${esc(head)}${d.missed ? ` · ${d.missed} missed` : ""}</span></div>
+      ${d.exams.map(e => `<div class="wkex">📝 ${esc(e)}</div>`).join("")}
+      ${d.items.map(row).join("")}
+      ${d.gym ? `<div class="wki g ${d.gym_done ? "done" : d.past ? "" : d.today ? "today" : "planned"}"><span class="st">${d.gym_done ? "✓" : ""}</span><span class="nm">Gym${d.rest ? " (optional)" : ""}</span><span class="kp">Body</span></div>` : ""}
+      ${!d.items.length && !d.exams.length ? `<div class="wkno">${d.rest ? "Day off · reviews only" : "Reviews only"}</div>` : ""}</div>`;
+  };
+  $("list").innerHTML = hero + strip + `<div class="wkdays">${w.days.map(dayCard).join("")}</div>`;
+  // side column (phone: after the days): missed and made up, the week's numbers, then More
+  const md = w.missed.filter(m => m.done).length;
+  const miss = w.missed.length ? `<div class="card wkmiss">
+     <div class="v3h"><span class="ico ic-rest" aria-hidden="true">↺</span><div class="ht"><b>Missed → made up</b><span class="sub">${md} of ${w.missed.length} made up</span></div></div>
+     <div class="bar"><i style="width:${100 * md / w.missed.length}%"></i></div>
+     ${w.missed.map(m => `<div class="wkmr ${m.done ? "ok" : ""}"><span class="dch">${esc(m.day)}</span><i class="ln ${m.lane || ""}"></i><span class="nm">${esc(nofa(m.name))}</span><b>${m.done ? "↺ made up" : "open"}</b></div>`).join("")}</div>`
+    : (WOFF <= 0 && w.days.some(d => d.past) ? `<div class="card wkmiss"><div class="v3h"><span class="ico ic-rest" aria-hidden="true">✓</span><div class="ht"><b>Nothing missed</b><span class="sub">${esc(w.label.toLowerCase())}</span></div></div></div>` : "");
+  const gymDots = Array.from({length: Math.max(w.gym_goal, w.gym_done)}, (_, i) => `<i class="${i < w.gym_done ? "on" : ""}"></i>`).join("");
+  const tiles = `<div class="card wknum"><div class="tiles">
+     <div class="tile"><b>${w.gym_done}<small>/${w.gym_goal}</small></b><span>gym</span><span class="gd">${gymDots}</span></div>
+     <div class="tile tc"><b>${C.done}<small>/${C.n}</small></b><span>college topics</span></div>
+     <div class="tile tu"><b>${U.done}<small>/${U.n}</small></b><span>USMLE items</span></div></div>
+     ${w.biochem != null && v.week ? `<div class="wkbio ${v.week.ok ? "ok" : "bad"}"><span>🧬 Biochem</span><b>${esc(v.week.text)}</b></div>` : ""}</div>`;
+  $("prog").innerHTML = miss + tiles + fold("wkmore", "more", moreSum("More", [["📅", "calendar"], ["📈", "study hours"], ["🗂", "decks"]].concat(alertsN(v) ? [["⚠", alertsN(v)]] : [])),
+       calendar(v) + (v.cap ? studyChart(v.cap) : "") + deckCard(v) + tkAlerts(v));
+  foot(v);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-wk]"); if (!b || b.disabled || !CUR) return;
+  WOFF = Math.max(-1, Math.min(1, +b.dataset.wk || 0)); render(CUR);
+  const h = document.querySelector(".wkhero"); if (h && h.getBoundingClientRect().top < 0) h.scrollIntoView({block: "start"});
+});
+// the strip's days jump to their card without changing the address bar
+document.addEventListener("click", e => {
+  const a = e.target.closest("a.wkd"); if (!a) return;
+  e.preventDefault(); const t = document.getElementById(a.getAttribute("href").slice(1));
+  if (t){ t.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "center"}); t.classList.add("flash"); setTimeout(() => t.classList.remove("flash"), 900); }
+});
+// the week list as it was before 19 Dec 2026 (only if the page talks to an older server.py)
+function weekViewOld(v){
   const w = v.week_goals;
   const row = (ok, l, r) => `<div class="goal ${ok ? "ok" : ""}"><span>${ok ? "✓" : "○"} ${esc(l)}</span><span class="min">${esc(r)}</span></div>`;
   const td = w.topics.filter(t => t.done).length, vd = w.videos.filter(x => x.done).length;
@@ -877,10 +1105,84 @@ function weekView(v){
        calendar(v) + (v.cap ? studyChart(v.cap) : "") + deckCard(v) + tkAlerts(v))}`;
   foot(v);
 }
+
+// ---------- "More" side panel · 19 Dec 2026 (Youssef: "this tab is untouched, it still looks ugly"). Same facts as
+// before, v3 look: one icon header per part, big number first, bars and small charts instead of sentences.
+const alertsN = v => (v.toolkit && v.toolkit.alerts || []).length;
+const moreSum = (title, chips) => `<b>${title}</b><span class="mochips">${chips.map(([i, t]) => `<span class="moc"><i aria-hidden="true">${i}</i>${esc(t)}</span>`).join("")}</span>`;
+function moreFold(v){
+  const ci = yData(v), r = !ONLINE && v.realtime, pr = v.progress;
+  const chips = [];
+  if (ci) chips.push(["🌙", hm(ci.studied_min || 0)]);
+  if (r) chips.push(["⏱", r.week_planned_so_far ? `${Math.round(100 * r.week_real / r.week_planned_so_far)}% of plan` : `${hm(r.week_real)} this week`]);
+  if (pr) chips.push(["🏁", `${pr.days_left} days`]);
+  if (alertsN(v)) chips.push(["⚠", String(alertsN(v))]);
+  return fold("more", "more", moreSum("More", chips), yesterdayCard(v) + (ONLINE ? "" : timeCard(v)) + reviewsCard(v) + roadCard(v) + tkAlerts(v));
+}
+// last night's numbers (the mentor note says it in words; the numbers live under More)
+function yData(v){
+  const ci = v.checkin && v.checkin.profiles && v.checkin.profiles[P];
+  const ciAge = v.checkin ? Math.round((new Date(v.day) - new Date(v.checkin.date)) / 864e5) : 9;
+  return ci && ciAge === 1 ? ci : null;
+}
+const moHead = (ico, title, sub, right = "") => `<div class="v3h"><span class="ico ic-ph" aria-hidden="true">${ico}</span><div class="ht"><b>${title}</b>${sub ? `<span class="sub">${sub}</span>` : ""}</div>${right}</div>`;
+const pctPill = (p, good, show = true) => show ? `<span class="mpct ${good ? "ok" : ""}">${p}%</span>` : "";
+function yesterdayCard(v){
+  const ci = yData(v); if (!ci) return "";
+  const tgtH = v.cap && v.cap.learned ? v.cap.learned : ci.planned_h;
+  const sp = tgtH ? Math.round(100 * (ci.studied_min || 0) / (tgtH * 60)) : 0;
+  return `<section class="mo">${moHead("🌙", "Yesterday", esc(ci.verdict || ""), pctPill(sp, sp >= 90, tgtH > 0))}
+    <div class="mbig"><b>${hm(ci.studied_min || 0)}</b><span>studied of ${tgtH} h</span></div>${bar(sp)}
+    ${ci.moved && ci.moved.length ? `<div class="mchips"><span class="ml">Moved</span>${ci.moved.map(m => `<span class="pill">${esc(m)}</span>`).join("")}</div>` : ""}</section>`;
+}
+function timeCard(v){
+  const r = v.realtime; if (!r) return "";
+  const t = r.today, pct = t.planned ? Math.round(100 * t.real / t.planned) : 0;
+  const wp = r.week_planned_so_far ? Math.round(100 * r.week_real / r.week_planned_so_far) : 0;
+  const mx = Math.max(60, ...r.week.map(d => Math.max(d.real || 0, d.planned || 0)));
+  const lh = r.learned;
+  const tag = d => d.type !== "normal" && d.type !== "light" ? (d.type === "exam" ? "exam" : (TYPE_LABEL[d.type] || d.type).split(" ")[0].toLowerCase()) : "";
+  return `<section class="mo">${moHead("⏱", "Real vs planned", lh ? `days sized to ${lh.hours} h, your real average${r.capacity_mode === "fixed" ? " (fixed hours)" : ""}` : "days use the hours set by hand for now")}
+    <div class="mrow"><span class="mk">Today</span><span class="mbig sm"><b>${hm(t.real)}</b><span>of ${hm(t.planned)}</span></span>${pctPill(pct, pct >= 90, t.planned > 0)}</div>
+    ${bar(Math.min(100, pct))}
+    <div class="mchips"><span class="pill"><i>Anki</i>${hm(t.anki)}</span><span class="pill"><i>tasks</i>${hm(t.tasks)}</span>${t.extra ? `<span class="pill"><i>extra</i>${hm(t.extra)}</span>` : ""}</div>
+    <div class="mrow" style="margin-top:16px"><span class="mk">This week</span><span class="mbig sm"><b>${hm(r.week_real)}</b><span>of ${hm(r.week_planned_so_far)} so far</span></span>${pctPill(wp, wp >= 90, r.week_planned_so_far > 0)}</div>
+    <div class="mwk" role="img" aria-label="Real and planned hours per day this week">${r.week.map(d => `<div class="${d.future ? "fut" : ""} ${d.day === v.day ? "td" : ""}" title="${esc(d.wd)}: real ${hm(d.real || 0)} · planned ${hm(d.planned || 0)}">
+        <span class="n">${d.real ? (d.real / 60).toFixed(1) : ""}</span>
+        <span class="bx"><i class="p" style="height:${Math.round(100 * (d.planned || 0) / mx)}%"></i><i class="r" style="height:${Math.round(100 * (d.real || 0) / mx)}%"></i></span>
+        <small>${d.wd}</small><em>${esc(tag(d))}</em></div>`).join("")}</div>
+    <div class="mlg"><span><i class="p"></i>planned</span><span><i class="r"></i>real (hours)</span></div></section>`;
+}
+function reviewsCard(v){
+  const rl = v.review_load || {}, nx = rl.next7 || [];
+  if (ONLINE && !nx.length) return "";
+  if (!nx.length && !rl.backlog && !rl.sec_per_review) return "";
+  const mx = Math.max(1, ...nx.map(x => x.cards || 0));
+  return `<section class="mo">${moHead("🃏", "Reviews next days", rl.sec_per_review ? `your speed: ${rl.sec_per_review} s a card` : "")}
+    ${nx.length ? `<div class="mrv">${nx.map(x => `<div title="${esc(x.wd)}: ${x.cards} cards"><span class="n">${x.cards}</span><span class="bx"><i style="height:${Math.round(100 * (x.cards || 0) / mx)}%"></i></span><small>${esc(x.wd)}</small></div>`).join("")}</div>` : ""}
+    ${rl.backlog ? `<div class="tip">Old overdue backlog: <b>${rl.backlog} cards</b>, not in the daily plan</div>` : ""}</section>`;
+}
+function roadCard(v){
+  const pr = v.progress; if (!pr) return "";
+  const cp = Math.round(100 * pr.cardio_done / pr.cardio_total);
+  const fl = pr.flags || [];
+  return `<section class="mo">${moHead("🏁", "Road to the exam", `${dshort(pr.exam)} · ${pr.days_left} days`)}
+    <div class="road">
+    ${pr.systems.map((s, i) => {
+      const p = i === 0 ? cp : s.units && s.done ? Math.round(100 * s.done / s.units) : 0;
+      return `<div class="rs c ${p >= 100 ? "dn" : ""} ${s.pending && i ? "pend" : ""}"><i class="nd"></i><div class="rb">
+        <div class="rt"><b>${esc(s.name)}</b><span>~${dshort(s.end)}</span></div>
+        ${i === 0 ? `<div class="pr">${bar(cp)}<span>${pr.cardio_done}/${pr.cardio_total}</span></div>` : s.pending ? `<span class="soon">topic list not made yet</span>` : bar(p)}</div></div>`; }).join("")}
+    ${pr.step1_end ? `<div class="rs u"><i class="nd"></i><div class="rb"><div class="rt"><b>Step 1 first pass</b><span>~${dshort(pr.step1_end)}</span></div></div></div>` : ""}
+    <div class="rs ex"><i class="nd"></i><div class="rb"><div class="rt"><b>College exam</b><span>${dshort(pr.exam)}</span></div></div></div></div>
+    ${v.week ? `<div class="wkbio ${v.week.ok ? "ok" : "bad"}"><span>🧬 Biochem</span><b>${esc(v.week.text)}</b></div>` : ""}
+    ${fl.length ? `<details class="sub tips" data-k="flags"${OPEN.has("flags") ? " open" : ""}><summary>⚠ ${fl.length} planner ${fl.length === 1 ? "warning" : "warnings"}</summary>${fl.map(f => `<div class="tip warnt">${esc(f)}</div>`).join("")}</details>` : ""}</section>`;
+}
 // toolkit feed (tools/feed_mentor.py): per-deck numbers for both profiles + alerts
 function tkAlerts(v){
   const t = v.toolkit; if (!t || !t.alerts || !t.alerts.length) return "";
-  return `<div class="card"><div class="h">Heads-up</div>${t.alerts.map(a => `<div class="dd ${a.level === "bad" ? "bad" : ""}" style="margin-top:4px">⚠ ${esc(a.text)}</div>`).join("")}</div>`;
+  return `<section class="mo">${moHead("🔔", "Heads-up", `${t.alerts.length} from the toolkit`)}
+    ${t.alerts.map(a => `<div class="tip ${a.level === "bad" ? "badt" : "warnt"}">${esc(a.text)}</div>`).join("")}</section>`;
 }
 function deckCard(v){
   const t = v.toolkit; if (!t || !t.decks || !t.decks.length) return "";
@@ -948,25 +1250,6 @@ function mentorCard(v){
   const m = v.mentor; if (!m || !m.text) return "";
   return `<div class="card mentor"><div class="line"><b>🧭 From your mentor</b><span class="priv">${m.date ? esc(dshort(m.date)) : ""}</span></div>
     <div class="txt">${esc(m.text)}</div></div>`;
-}
-function timeCard(v){
-  const r = v.realtime; if (!r) return "";
-  const t = r.today, pct = t.planned ? Math.round(100 * t.real / t.planned) : 0;
-  const wkMax = Math.max(60, ...r.week.map(d => Math.max(d.real || 0, d.planned || 0)));
-  const rl = v.review_load || {}, lh = r.learned;
-  return `<div class="card"><div class="h">⏱ Real vs planned</div>
-    <div class="line"><span>Today</span><b>${hm(t.real)} of ${hm(t.planned)}</b></div>${bar(Math.min(100, pct))}
-    <div class="dd">Anki ${hm(t.anki)} · tasks ${hm(t.tasks)}${t.extra ? " · extra " + hm(t.extra) : ""}</div>
-    <div class="line" style="margin-top:10px"><span>This week</span><b>${hm(r.week_real)} of ${hm(r.week_planned_so_far)}</b></div>
-    <div class="wk">${r.week.map(d => `<div><div class="bars">
-        <i class="p" style="height:${Math.round(60 * (d.planned || 0) / wkMax)}px" title="planned ${hm(d.planned || 0)}"></i>
-        <i class="r" style="height:${Math.round(60 * (d.real || 0) / wkMax)}px" title="real ${hm(d.real || 0)}"></i></div>
-        <div>${d.wd}${d.type !== "normal" && d.type !== "light" ? "<br>" + esc(d.type === "exam" ? "exam" : (TYPE_LABEL[d.type] || d.type).split(" ")[0].toLowerCase()) : ""}</div></div>`).join("")}</div>
-    <div class="dd">Grey = planned, coloured = real.</div>
-    ${rl.next7 && rl.next7.length ? `<div class="line" style="margin-top:10px"><span>Reviews next days</span></div><div class="dd">${rl.next7.map(x => `${x.wd} ${x.cards}`).join(" · ")}</div>` : ""}
-    ${rl.backlog ? `<div class="dd" style="margin-top:4px">Old overdue backlog: ${rl.backlog} cards (not in the daily plan)</div>` : ""}
-    ${rl.sec_per_review ? `<div class="dd">Your speed: ${rl.sec_per_review} s a card</div>` : ""}
-    <div class="dd" style="margin-top:4px">${lh ? `Days are sized to ${lh.hours} h, your real average.` : "Days use the hours set by hand for now."}${r.capacity_mode === "fixed" ? " (fixed hours)" : ""}</div></div>`;
 }
 // ---------- v3 · 19 Dec 2026 (Youssef: "more colours, more gradients, more progress bars, separate USMLE and
 // college", and the side panel "too much text"). Display only: same fields, same ids and hooks, no planning logic.
