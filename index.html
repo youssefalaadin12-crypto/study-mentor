@@ -1033,22 +1033,24 @@ function revGroup(side, ents, ctx){
   const k = side === "c" ? "revdone" : "revdone-u";
   let h = `<div class="rvhead rv-${side}">
     <div class="rvic" aria-hidden="true">${icon}</div>
-    <div class="rvt"><b>${name}</b><span>${!ents.length ? "nothing today" : pv ? `${S.left} cards planned` : S.left ? `${S.left} left · ~${hm(S.min)}` : "all clear ✓"}</span></div>
-    ${pv || !ents.length ? "" : `<div class="rvpct">${S.pct}<small>%</small></div><div class="bar big"><i style="width:${S.pct}%"></i></div>`}</div>`;
+    <div class="rvt"><b>${name}</b><span>${!ents.length ? "nothing today" : pv ? `${S.left} cards planned` : ctx.old ? `${S.left} due on ${esc(dshort(F.snapDay))} · old numbers` : S.left ? `${S.left} left · ~${hm(S.min)}` : "all clear ✓"}</span></div>
+    ${pv || ctx.old || !ents.length ? "" : `<div class="rvpct">${S.pct}<small>%</small></div><div class="bar big"><i style="width:${S.pct}%"></i></div>`}</div>`;
   h += open.map((e, j) => revRow(e, side, j, ctx)).join("");
   if (rest.length) h += `<details class="sub rvrest rv-${side}" data-k="${k}"${OPEN.has(k) ? " open" : ""}><summary>${rest.length} more ${rest.length === 1 ? "deck" : "decks"} with nothing due ✓</summary>${rest.map((e, j) => revRow(e, side, j + open.length, ctx)).join("")}</details>`;
   return h;
 }
 function reviewSection(v, revs, ctx){
-  const pv = ctx.pv, rl = v.review_load || {};
+  // 19 Dec 2026 (Youssef: Saturday showed Friday's counts as today's): Anki numbers from an earlier day are labelled
+  // as such, with no "% done" or done bars, until Anki is read again
+  const pv = ctx.pv, rl = v.review_load || {}, old = ctx.old = !pv && !!F.otherDay;
   const {C, U} = revEntries(revs), sc = revSum(C), su = revSum(U);
   const left = sc.left + su.left, done = sc.done + su.done, min = sc.min + su.min, all = left + done;
   const w = x => all ? (100 * x / all).toFixed(1) : 0;
   const pct = all ? Math.round(100 * done / all) : 100;
-  return `<div class="grp g-rev">TODAY'S REVIEWS<span class="gn"${!pv && rl.cards != null ? ` title="All decks in Anki: ${rl.cards} cards due today (with learning and up to 7 days overdue)"` : ""}>${!pv ? `${left} cards · ~${hm(min)}` : `${revs.filter(([t]) => t.done).length}/${revs.length}`}</span></div>
+  return `<div class="grp g-rev">TODAY'S REVIEWS<span class="gn"${!pv && rl.cards != null ? ` title="All decks in Anki: ${rl.cards} cards due today (with learning and up to 7 days overdue)"` : ""}>${old ? `Anki numbers from ${esc(dshort(F.snapDay))}, ${esc(F.at)} · open Anki to update` : !pv ? `${left} cards · ~${hm(min)}` : `${revs.filter(([t]) => t.done).length}/${revs.length}`}</span></div>
    <div class="rvall">
-    ${pv ? "" : `<div class="stk" title="${done} of ${all} cards reviewed"><i class="c" style="width:${w(sc.done)}%"></i><i class="u" style="width:${w(su.done)}%"></i></div>`}
-    <div class="lg"><span class="c"><i></i>College <b>${sc.left}</b></span><span class="u"><i></i>USMLE <b>${su.left}</b></span>${pv ? "" : `<span class="pc">${pct}% done</span>`}</div></div>`
+    ${pv || old ? "" : `<div class="stk" title="${done} of ${all} cards reviewed"><i class="c" style="width:${w(sc.done)}%"></i><i class="u" style="width:${w(su.done)}%"></i></div>`}
+    <div class="lg"><span class="c"><i></i>College <b>${sc.left}</b></span><span class="u"><i></i>USMLE <b>${su.left}</b></span>${pv ? "" : old ? `<span class="pc">old numbers</span>` : `<span class="pc">${pct}% done</span>`}</div></div>`
     + revGroup("c", C, ctx) + revGroup("u", U, ctx);
 }
 // small "College" / "USMLE" tag on the other tasks, when the task says which side it is
@@ -1091,7 +1093,7 @@ function phaseLine(v){
       <div class="cap">% = Step 1 share of new work</div></div>`;
   }
   return `<div class="card v3ph" title="${esc(p.why || "")}">
-    <div class="v3h"><span class="ico ic-ph" aria-hidden="true">🧩</span><div class="ht"><b>${n ? esc(n.name) : "After the exam"}</b><span class="sub">${n ? (n.upcoming ? "from " + dshort(n.from) : "until " + dshort(n.to)) : ""}</span></div>
+    <div class="v3h"><span class="ico ic-ph" aria-hidden="true">🧩</span><div class="ht"><b>${n ? esc(n.name) : "After the exam"}</b><span class="sub">${n ? (n.upcoming ? "from " + dshort(n.from) : "until " + dshort(n.to)) : ""}${p.share_today != null && n && !n.upcoming ? ` · Step 1 today ~${p.share_today}%` : ""}</span></div>
       <span class="lgd"><span><i class="cc"></i>College</span><span><i class="ss"></i>Step 1</span></span></div>
     ${split("Today", p.today || {})}${split("This week", p.week || {})}${tl}
     ${p.change ? `<div class="chg">↻ ${esc(p.change)}</div>` : ""}</div>`;
