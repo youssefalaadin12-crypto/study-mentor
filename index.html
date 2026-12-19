@@ -307,6 +307,153 @@ details.more>summary{flex-wrap:nowrap}
 details.more>summary .min{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* phone: the mentor note and today's ring come before "Do this now", as before */
 @media (max-width:1079px){ #load{order:4} }
+/* ---- v3 · 19 Dec 2026 (Youssef: "more colours, more gradients, more progress bars, separate USMLE and college";
+   side panel "too compacted... too much text"; then "no rainbow"). Two meaning colours only: college and USMLE,
+   each a light -> deep gradient of one hue. Everything else is neutral. ---- */
+body[data-look=aurora][data-theme=Youssef]{
+ --c1:#ffc46b;--c2:#f29a1f;--cTx:#ffc46b;   /* college: amber, light -> deep */
+ --u1:#8cc6ff;--u2:#3d8fe8;--uTx:#9fd0ff;   /* USMLE: sky blue, light -> deep */
+ --nt:#8f8690;--nt2:#5d565e;--tint:12%}
+body[data-look=aurora][data-theme=Pookie]{
+ --c1:#f08a4b;--c2:#b8430c;--cTx:#9c3a0a;   /* college: burnt orange on pink */
+ --u1:#8e88f2;--u2:#4338ca;--uTx:#3b32b0;   /* USMLE: indigo */
+ --nt:#9a7f8c;--nt2:#c9b3bf;--tint:8%}
+.rv-c{--a:var(--c1);--b:var(--c2);--ht:var(--cTx);--oth:var(--u2)} .rv-u{--a:var(--u1);--b:var(--u2);--ht:var(--uTx);--oth:var(--c2)}
+
+/* overall bar under "TODAY'S REVIEWS" */
+.rvall{margin:4px 0 6px;padding:12px 14px;border-radius:var(--r2);background:var(--card);border:1px solid var(--line)}
+.rvall .stk{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--chip);gap:0}
+.rvall .stk i{display:block;height:100%}
+.rvall .stk i.c{background:linear-gradient(90deg,var(--c1),var(--c2))}
+.rvall .stk i.u{background:linear-gradient(90deg,var(--u1),var(--u2))}
+.rvall .lg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:9px;font-size:12.5px;color:var(--mut);font-weight:600}
+.rvall .lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.rvall .lg .c i{background:linear-gradient(135deg,var(--c1),var(--c2))} .rvall .lg .u i{background:linear-gradient(135deg,var(--u1),var(--u2))}
+.rvall .lg b{color:var(--tx);font-weight:800;margin-left:3px}
+.rvall .lg .pc{margin-left:auto;color:var(--tx)}
+
+/* group header: College reviews / USMLE · AnKing */
+.rvhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 12px;margin:16px 0 4px;padding:14px 16px;border-radius:var(--r);
+ border:1px solid color-mix(in srgb,var(--a) 35%,var(--line));
+ background:linear-gradient(115deg,color-mix(in srgb,var(--b) calc(var(--tint) + 6%),var(--card)),var(--card) 75%);
+ }
+.rvic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:21px;background:linear-gradient(135deg,var(--a),var(--b))}
+.rvt b{display:block;font:800 16.5px/1.2 var(--fd);letter-spacing:-.01em}
+.rvt span{display:block;font-size:13px;color:var(--mut);font-weight:600;margin-top:2px}
+.rvpct{font:800 26px/1 var(--fn);color:var(--ht)}
+.rvpct small{font-size:15px}
+.rvhead .bar.big{grid-column:1/-1;height:10px;margin-top:8px;background:color-mix(in srgb,var(--a) 18%,transparent)}
+.rvhead .bar.big i{background:linear-gradient(90deg,var(--a),var(--b))}
+
+/* one deck card */
+body[data-look=aurora] .task.rv{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--b) 22%,var(--line));border-left-width:1px;
+ background:linear-gradient(125deg,color-mix(in srgb,var(--b) var(--tint),var(--card)),var(--card) 60%)}
+body[data-look=aurora] .task.rv:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--a),var(--b))}
+body[data-look=aurora] .task.rv .ck{border-color:color-mix(in srgb,var(--a) 80%,transparent)}
+body[data-look=aurora] .task.rv .ck:hover{border-color:var(--b)}
+body[data-look=aurora] .task.rv .cnt{font-size:22px;color:var(--ht)}
+.rv .tt{line-height:1.3}
+.rv .nx{background:linear-gradient(90deg,var(--a),var(--b))}
+.rvbar{display:flex;align-items:center;gap:8px;margin-top:8px}
+body[data-look=aurora] .rvbar .bar{flex:1;margin:0;height:7px;background:color-mix(in srgb,var(--a) 17%,transparent)}
+body[data-look=aurora] .rvbar .bar i{background:linear-gradient(90deg,var(--a),var(--b));box-shadow:none}
+.rvbar span{font-size:11.5px;font-weight:700;color:var(--mut);white-space:nowrap}
+.rvx{display:flex;flex-wrap:wrap;gap:6px}
+.rvmate{display:inline-block;margin-top:7px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;color:var(--tx);
+ background:color-mix(in srgb,var(--oth) 16%,transparent);border:1px solid color-mix(in srgb,var(--oth) 35%,transparent)}
+.rvd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-look=aurora] .task.rv.done{background:transparent;border-color:var(--line)}
+body[data-look=aurora] .task.rv.done:before{opacity:.4}
+body[data-look=aurora] .task.rv.skip{border-color:color-mix(in srgb,var(--red) 50%,transparent)}
+body[data-look=aurora] .task.rv.skip:before{background:var(--red)}
+details.rvrest>summary{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--chip);border:1px solid var(--line);color:var(--mut)}
+@media (min-width:1080px){ body[data-look=aurora] #list:has(.task) details.rvrest[open]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+ body[data-look=aurora] #list:has(.task) details.rvrest>summary{grid-column:1/-1;justify-self:start} }
+
+/* "College" / "USMLE" tags on other tasks */
+.src{display:inline-block;margin-left:8px;vertical-align:2px;font-size:10.5px;font-weight:800;letter-spacing:.02em;padding:1px 7px;border-radius:99px;color:#fff}
+.src-c{background:var(--c2)} .src-u{background:var(--u2)}
+.task.done .src{opacity:.6}
+
+/* ---- side column ---- */
+.v3h{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.v3h .ht{flex:1;min-width:0}
+.v3h .ht b{display:block;font:800 16.5px/1.2 var(--fd);letter-spacing:-.01em}
+.v3h .ht .sub{display:block;font-size:12.5px;color:var(--mut);font-weight:600;margin-top:2px}
+.ico{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px}
+.ic-ph,.ic-fc,.ic-rest{background:var(--chip);border:1px solid var(--line)}
+.lgd{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:700;color:var(--mut)}
+.lgd i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+i.cc{background:linear-gradient(135deg,var(--c1),var(--c2))} i.ss{background:linear-gradient(135deg,var(--u1),var(--u2))}
+
+/* today's ring */
+.v3sum{gap:20px}
+body[data-look=aurora] .v3sum .ring{flex:0 0 104px;height:104px;
+ background:conic-gradient(color-mix(in srgb,var(--acc) 55%,var(--tx) 0%) 0,var(--acc) calc(var(--p)*1%),var(--ring) 0)}
+body[data-look=aurora] .v3sum .ring b{width:84px;height:84px;font-size:23px}
+.v3sum .big{font:800 30px/1.05 var(--fd);letter-spacing:-.02em}
+.v3sum .big small{font-size:15px;font-weight:700;color:var(--mut);letter-spacing:0}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pill{display:inline-flex;align-items:baseline;gap:5px;padding:5px 10px;border-radius:99px;font-size:13px;font-weight:800}
+.pill i{font-style:normal;font-size:11px;font-weight:700;opacity:.8}
+.pill{background:var(--chip);color:var(--tx);border:1px solid var(--line)}
+.v3sum .warn{font-size:12.5px}
+
+/* College + Step 1 */
+.layout>aside .v3ph,.v3ph{padding-bottom:18px}
+.sp+.sp{margin-top:12px}
+.spk{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;color:var(--mut)}
+.spk b{font-weight:800} .spk i{font-style:normal;margin:0 6px;color:var(--faint)}
+.spk .cc{color:var(--cTx);background:none} .spk .ss{color:var(--uTx);background:none}
+.sbar{display:flex;gap:3px;height:12px;margin-top:6px;border-radius:99px;overflow:hidden;background:var(--chip)}
+.sbar i{display:block;height:100%}
+.sbar i.c{background:linear-gradient(90deg,var(--c1),var(--c2))} .sbar i.s{background:linear-gradient(90deg,var(--u1),var(--u2))}
+.tlw{margin-top:18px}
+.tl{position:relative;display:flex;gap:3px;height:34px}
+.tl .ph{position:relative;display:grid;place-items:center;border-radius:9px;overflow:hidden;
+ background:color-mix(in srgb,var(--u2) calc(22% + var(--sp)*2.6%),var(--chip))}
+.tl .ph.rev{background:repeating-linear-gradient(135deg,var(--nt2) 0 6px,transparent 6px 12px),var(--chip)}
+.tl .ph.cur{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--tx)}
+.tl .ph span{font-size:11.5px;font-weight:800;color:var(--tx);white-space:nowrap}
+.tl .ph.dk span{color:#fff}
+.tl .today{position:absolute;top:-9px;width:0;height:0;margin-left:-6px;border:6px solid transparent;border-top:7px solid var(--tx)}
+.tld{position:relative;height:16px;margin-top:6px;font-size:11px;font-weight:600;color:var(--mut)}
+.tld span{position:absolute;top:0;white-space:nowrap}
+.tld .end{right:0;left:auto;color:var(--tx)}
+.cap{font-size:11px;color:var(--faint);margin-top:4px}
+.chg{margin-top:10px;font-size:13px;font-weight:700;color:var(--mut)}
+
+/* Exam runway */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{padding:11px 10px;border-radius:var(--r2);display:flex;flex-direction:column;gap:2px;--th:var(--tx);background:var(--chip);border:1px solid var(--line)}
+.tile.tc{--th:var(--cTx);border-color:color-mix(in srgb,var(--c2) 35%,var(--line))} .tile.tu,.tile.lateu{--th:var(--uTx);border-color:color-mix(in srgb,var(--u2) 35%,var(--line))}
+.tile.good em{color:var(--grn)} .tile.low em,.tile.lateu em{color:var(--amb)}
+.tile b{font:800 19px/1.1 var(--fn);letter-spacing:-.01em;color:var(--th)}
+.tile span{font-size:11.5px;font-weight:600;color:var(--mut)}
+.tile em{font-style:normal;font-size:11px;font-weight:800;color:var(--tx);margin-top:3px}
+.rw{position:relative;height:12px;margin-top:16px;border-radius:99px;background:var(--chip)}
+.rw i{position:absolute;top:0;bottom:0;display:block}
+.rw .st{left:0;border-radius:99px 0 0 99px;background:linear-gradient(90deg,var(--c1),var(--c2))}
+.rw .rv2{background:repeating-linear-gradient(135deg,var(--nt) 0 5px,transparent 5px 10px)}
+.rw .late{border-radius:0 99px 99px 0;background:repeating-linear-gradient(135deg,var(--u2) 0 5px,transparent 5px 10px)}
+.rw .ex{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--tx)}
+.rwl{position:relative;height:16px;margin-top:6px;font-size:11px;font-weight:700;color:var(--mut)}
+.rwl .rl{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;color:var(--tx)}
+details.tips{margin-top:12px}
+details.tips>summary{margin:0;display:inline-flex;padding:6px 12px;border-radius:99px;background:var(--chip);border:1px solid var(--line);color:var(--tx)}
+.tip{margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--chip);font-size:13px;line-height:1.5;color:var(--mut)}
+
+/* Rest day */
+.seg.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0}
+.seg.days button{flex-direction:column;justify-content:center;gap:1px;min-height:54px;padding:6px 0;border-radius:14px}
+.seg.days button small{font-size:10.5px;font-weight:700;color:var(--mut)}
+.seg.days button b{font:800 17px/1 var(--fn)}
+.seg.days button.td{border-color:var(--tx)}
+.seg.days button.on{background:var(--tx);border-color:var(--tx);color:var(--bg)}
+.seg.days button.on small{color:var(--bg);opacity:.8}
+.hint{font-size:12px;color:var(--faint);margin-top:8px;font-weight:600}
+.v3rest details.sub>summary{margin:12px 0 0}
+.v3rest #rest{margin-top:10px}
 </style>
 </head>
 <body data-theme="Youssef" data-look="aurora">
@@ -641,11 +788,7 @@ function render(v){
   const over = v.total_min - v.hours * 60;
   const n = open.find(t => !t.skipped);   // "next": the first task neither done nor moved
   // 1. mentor note (PC only), then a one-card summary
-  $("load").innerHTML = (pv || ONLINE ? "" : mentorCard(v)) + `<div class="card sum">
-    <div class="ring" style="--p:${pv ? 0 : pct}"><b>${pv ? v.tasks.length : pct + "%"}</b></div>
-    <div><div class="big">${pv ? `${v.tasks.length} tasks planned` : !n ? "All done 🎉" : `${doneN} of ${v.tasks.length} done`}</div>
-    <div class="s">${!pv && v.cap ? `Studied ${hm(v.cap.today)} · ` : ""}~${hm(v.total_min)} planned</div>
-    ${!pv && over > 20 ? `<div class="warn">⚠ ${hm(over)} more than your usual day. Go in order; what's left moves on.</div>` : ""}</div></div>`;
+  $("load").innerHTML = (pv || ONLINE ? "" : mentorCard(v)) + sumCard(v, {pv, pct, doneN, n, over});
   if (pv) $("now").innerHTML = `<div class="pv">Preview · the real list is made that morning</div>`;
 
   // 2. tasks to tick, 3. reviews
@@ -655,7 +798,7 @@ function render(v){
     const tip = t.done ? "Done (tap to undo)" : t.unconfirmed ? "Anki showed this done in old numbers: tap to confirm" : "Mark done";
     return `<div class="task ${gcls(t.group)} ${t.done ? "done" : ""} ${t.unconfirmed ? "unconf" : ""} ${t.skipped ? "skip" : ""}">
       ${pv ? `<span class="ck" style="opacity:.3"></span>` : `<button class="ck" data-act="tick" data-i="${i}" title="${tip}" aria-label="${tip}">${ck}</button>`}
-      <div class="body"><div class="tt">${!pv && t === n ? `<span class="nx">NEXT</span>` : ""}${esc(t.title)}</div>
+      <div class="body"><div class="tt">${!pv && t === n ? `<span class="nx">NEXT</span>` : ""}${esc(t.title)}${srcTag(t)}</div>
       ${t.detail ? `<div class="dd">${esc(t.detail)}</div>` : ""}${prog}
       ${t.skipped ? `<div class="skipnote">↷ Moved to catch-up</div>` : ""}</div>
       <div class="meta">${t.count != null && !t.done ? `<div class="cnt">${t.count}</div>` : ""}${t.mins && !t.done ? `<div class="min">~${hm(t.mins)}</div>` : ""}
@@ -673,16 +816,7 @@ function render(v){
     html += row(t, i);
   });
   const revs = v.tasks.map((t, i) => [t, i]).filter(([t]) => isRev(t));
-  if (revs.length){
-    const rl = v.review_load || {};
-    const live = ([t]) => t.skipped || (!t.done && (t.count == null || t.count > 0));
-    const rOpen = revs.filter(live), rRest = revs.filter(x => !live(x));
-    // 18 Dec 2026 (Youssef: header said 713 due): count the reviews on this list; the whole collection is the hint
-    const rcount = revs.reduce((s, [t]) => s + (t.done ? 0 : (t.count || 0)), 0), rmin = revs.reduce((s, [t]) => s + (t.done ? 0 : (t.mins || 0)), 0);
-    html += `<div class="grp g-rev">TODAY'S REVIEWS<span class="gn"${!pv && rl.cards != null ? ` title="All decks in Anki: ${rl.cards} cards due today (with learning and up to 7 days overdue)"` : ""}>${!pv ? `${rcount} cards · ~${hm(rmin)}` : `${revs.filter(([t]) => t.done).length}/${revs.length}`}</span></div>`
-      + rOpen.map(([t, i]) => row(t, i)).join("")
-      + (rRest.length ? `<details class="sub" data-k="revdone"${OPEN.has("revdone") ? " open" : ""}><summary>${rRest.length} more ${rRest.length === 1 ? "deck" : "decks"} with nothing due ✓</summary>${rRest.map(([t, i]) => row(t, i)).join("")}</details>` : "");
-  }
+  if (revs.length) html += reviewSection(v, revs, {pv, n});
   $("list").innerHTML = html;
   if (pv) { foot(v); return; }
   // 4. evening check-in (PC only)
@@ -834,42 +968,168 @@ function timeCard(v){
     ${rl.sec_per_review ? `<div class="dd">Your speed: ${rl.sec_per_review} s a card</div>` : ""}
     <div class="dd" style="margin-top:4px">${lh ? `Days are sized to ${lh.hours} h, your real average.` : "Days use the hours set by hand for now."}${r.capacity_mode === "fixed" ? " (fixed hours)" : ""}</div></div>`;
 }
+// ---------- v3 · 19 Dec 2026 (Youssef: "more colours, more gradients, more progress bars, separate USMLE and
+// college", and the side panel "too much text"). Display only: same fields, same ids and hooks, no planning logic.
+const V3_USMLE = /anking|biochem|step ?1|uworld|mistake|b&b|first aid/i;
+// a review task's cards on each side. Prefers structured fields if the server ever sends them
+// (college_n / anking_n), else reads "college N · AnKing M" from the detail line.
+function revParts(t){
+  let c = t.college_n, a = t.anking_n;
+  if (c == null || a == null){
+    const m = /college\s+(\d+)\D{1,4}anking\s+(\d+)/i.exec(t.detail || "");
+    if (m){ c = +m[1]; a = +m[2]; }
+  }
+  if (c != null && a != null) return {c, a, split: true};
+  const u = /^(bio|uw|ank|bb|mis)[:-]/i.test(t.id || "") || V3_USMLE.test(t.title || "");
+  const n = t.count ?? null;
+  return u ? {c: 0, a: n, split: false, side: "u"} : {c: n, a: 0, split: false, side: "c"};
+}
+// one entry per deck per side. A topic with both college and AnKing cards shows on both sides (one Anki deck:
+// ticking either ticks the topic). Cards reviewed today aren't split by source in the data, so they count on the
+// college side, or on the USMLE side when only AnKing cards are due.
+function revEntries(revs){
+  const C = [], U = [];
+  for (const [t, i] of revs){
+    const p = revParts(t), real = t.done_n ?? t.real_n ?? 0, mins = t.mins || 0;
+    if (p.split){
+      const both = p.c + p.a, mfor = x => both ? mins * x / both : 0;
+      const toU = p.c === 0 && p.a > 0;
+      if (p.c > 0 || p.a === 0) C.push({t, i, left: p.c, done: toU ? 0 : real, min: mfor(p.c), other: p.a});
+      if (p.a > 0) U.push({t, i, left: p.a, done: toU ? real : 0, min: mfor(p.a), other: p.c > 0 ? p.c : 0});
+    } else (p.side === "u" ? U : C).push({t, i, left: p.side === "u" ? p.a : p.c, done: real, min: mins, other: 0});
+  }
+  return {C, U};
+}
+const revLeft = e => e.t.done ? 0 : (e.left || 0);
+const revLive = e => e.t.skipped || (!e.t.done && (e.left == null || e.left > 0));
+function revSum(ents){
+  let left = 0, done = 0, min = 0;
+  for (const e of ents){ left += revLeft(e); done += e.done || 0; if (!e.t.done) min += e.min || 0; }
+  return {left, done, min, pct: left + done ? Math.round(100 * done / (left + done)) : (ents.length ? 100 : 0)};
+}
+function revRow(e, side, k, ctx){
+  const t = e.t, i = e.i, pv = ctx.pv;
+  const L = revLeft(e), D = e.done || 0, tot = L + D;
+  const pct = tot ? Math.round(100 * D / tot) : (t.done ? 100 : 0);
+  const isNext = !pv && t === ctx.n && !ctx.nx; if (isNext) ctx.nx = true;
+  const ck = t.done ? "✓" : t.unconfirmed ? "?" : "";
+  const tip = t.done ? "Done (tap to undo)" : t.unconfirmed ? "Anki showed this done in old numbers: tap to confirm" : "Mark done";
+  const name = nofa((t.title || "").replace(/^Review\s+/i, ""));
+  const mate = e.other ? `<span class="rvmate" title="Same Anki deck: ticking one side ticks the topic">⇄ ${e.other} ${side === "c" ? "AnKing" : "college"}</span>` : "";
+  const extra = !revParts(t).split && t.detail ? `<div class="dd rvd">${esc(t.detail)}</div>` : "";
+  return `<div class="task g-rev rv rv-${side} ${t.done ? "done" : ""} ${t.unconfirmed ? "unconf" : ""} ${t.skipped ? "skip" : ""}" title="${esc(t.detail || "")}">
+    ${pv ? `<span class="ck" style="opacity:.3"></span>` : `<button class="ck" data-act="tick" data-i="${i}" title="${tip}" aria-label="${tip}">${ck}</button>`}
+    <div class="body"><div class="tt">${isNext ? `<span class="nx">NEXT</span>` : ""}${esc(name)}</div>
+      ${pv ? "" : `<div class="rvbar"><div class="bar"><i style="width:${pct}%"></i></div><span>${D}/${tot}</span></div>`}
+      ${mate || extra ? `<div class="rvx">${mate}</div>${extra}` : ""}
+      ${t.skipped ? `<div class="skipnote">↷ Moved to catch-up</div>` : ""}</div>
+    <div class="meta">${L && !t.done ? `<div class="cnt">${L}</div>` : ""}${e.min >= .5 && !t.done ? `<div class="min">~${hm(e.min)}</div>` : ""}
+      ${pv || t.done ? "" : `<button class="x" data-act="skip" data-i="${i}" title="${t.skipped ? "Undo: put it back" : "Couldn't do it: move it"}">✗</button>`}</div></div>`;
+}
+function revGroup(side, ents, ctx){
+  const S = revSum(ents), pv = ctx.pv;
+  const name = side === "c" ? "College reviews" : "USMLE · AnKing", icon = side === "c" ? "🏥" : "🧠";
+  const open = ents.filter(revLive), rest = ents.filter(e => !revLive(e));
+  const k = side === "c" ? "revdone" : "revdone-u";
+  let h = `<div class="rvhead rv-${side}">
+    <div class="rvic" aria-hidden="true">${icon}</div>
+    <div class="rvt"><b>${name}</b><span>${!ents.length ? "nothing today" : pv ? `${S.left} cards planned` : S.left ? `${S.left} left · ~${hm(S.min)}` : "all clear ✓"}</span></div>
+    ${pv || !ents.length ? "" : `<div class="rvpct">${S.pct}<small>%</small></div><div class="bar big"><i style="width:${S.pct}%"></i></div>`}</div>`;
+  h += open.map((e, j) => revRow(e, side, j, ctx)).join("");
+  if (rest.length) h += `<details class="sub rvrest rv-${side}" data-k="${k}"${OPEN.has(k) ? " open" : ""}><summary>${rest.length} more ${rest.length === 1 ? "deck" : "decks"} with nothing due ✓</summary>${rest.map((e, j) => revRow(e, side, j + open.length, ctx)).join("")}</details>`;
+  return h;
+}
+function reviewSection(v, revs, ctx){
+  const pv = ctx.pv, rl = v.review_load || {};
+  const {C, U} = revEntries(revs), sc = revSum(C), su = revSum(U);
+  const left = sc.left + su.left, done = sc.done + su.done, min = sc.min + su.min, all = left + done;
+  const w = x => all ? (100 * x / all).toFixed(1) : 0;
+  const pct = all ? Math.round(100 * done / all) : 100;
+  return `<div class="grp g-rev">TODAY'S REVIEWS<span class="gn"${!pv && rl.cards != null ? ` title="All decks in Anki: ${rl.cards} cards due today (with learning and up to 7 days overdue)"` : ""}>${!pv ? `${left} cards · ~${hm(min)}` : `${revs.filter(([t]) => t.done).length}/${revs.length}`}</span></div>
+   <div class="rvall">
+    ${pv ? "" : `<div class="stk" title="${done} of ${all} cards reviewed"><i class="c" style="width:${w(sc.done)}%"></i><i class="u" style="width:${w(su.done)}%"></i></div>`}
+    <div class="lg"><span class="c"><i></i>College <b>${sc.left}</b></span><span class="u"><i></i>USMLE <b>${su.left}</b></span>${pv ? "" : `<span class="pc">${pct}% done</span>`}</div></div>`
+    + revGroup("c", C, ctx) + revGroup("u", U, ctx);
+}
+// small "College" / "USMLE" tag on the other tasks, when the task says which side it is
+function srcTag(t){
+  const id = t.id || "", ti = t.title || "";
+  if (/^col:/.test(id) || /^college\b/i.test(ti)) return `<span class="src src-c">College</span>`;
+  if (/^(ank|fa|bio|uw|bb):/.test(id) || V3_USMLE.test(ti)) return `<span class="src src-u">USMLE</span>`;
+  return "";
+}
+// the summary card at the top of the side column (same ring, fewer words)
+function sumCard(v, x){
+  const {pv, pct, doneN, n, over} = x;
+  return `<div class="card sum v3sum">
+    <div class="ring" style="--p:${pv ? 0 : pct}"><b>${pv ? v.tasks.length : pct + "%"}</b></div>
+    <div class="sumr"><div class="big">${pv ? `${v.tasks.length}<small> planned</small>` : !n ? "All done 🎉" : `${doneN}<small> / ${v.tasks.length} done</small>`}</div>
+      <div class="pills">${!pv && v.cap ? `<span class="pill p1" title="Studied today"><i>studied</i>${hm(v.cap.today)}</span>` : ""}<span class="pill p2" title="Planned for today"><i>plan</i>~${hm(v.total_min)}</span></div>
+      ${!pv && over > 20 ? `<div class="warn">⚠ ${hm(over)} over your usual day · go in order</div>` : ""}</div></div>`;
+}
 function phaseLine(v){
   const p = v.phase_box; if (!p) return "";
-  const n = p.now, pc = (c, s) => c + s ? Math.round(100 * s / (c + s)) : 0;
-  const split = (lbl, x) => `<div class="line" style="margin-top:8px"><span>${lbl}</span><b>College ${hm(x.college)} · Step 1 ${hm(x.step1)}</b></div>
-    <div class="bar" style="display:flex;height:9px"><i style="width:${100 - pc(x.college, x.step1)}%;background:var(--acc);border-radius:0"></i><i style="width:${pc(x.college, x.step1)}%;background:var(--pur);border-radius:0"></i></div>`;
-  const what = ph => ph.revision ? "revision only" : ph.weak_uw_only ? `Step 1 ~${ph.step1_pct}%, weak UWorld only` : `Step 1 ~${ph.step1_pct}%`;
-  const t = p.today, none = !t.college && !t.step1;
-  const sum = `🧩 <b>${n ? esc(n.name) : "After the exam"}</b><span class="min">${n && n.upcoming ? `from ${dshort(n.from)} · ` : ""}${none ? "no new work today" : `today College ${hm(t.college)} · Step 1 ${hm(t.step1)}`}</span>`;
-  return fold("phase", "g-bb", sum,
-    `${split("Today", p.today)}${split("This week", p.week)}
-    <div class="dd" style="margin-top:4px">Red = college, purple = Step 1. Reviews come on top.</div>
-    ${p.change ? `<div class="dd" style="margin-top:8px;font-weight:800">↻ ${esc(p.change)}</div>` : ""}
-    <div style="margin-top:10px">${(p.phases || []).map(x => `<div class="goal ${n && n.name === x.name ? "ok" : ""}"><span>${n && n.name === x.name ? "▶" : "○"} ${esc(x.name)} <span class="min">${dshort(x.from)}–${dshort(x.to)}</span></span><span class="min">${esc(what(x))}</span></div>`).join("")}</div>
-    <div class="dd" style="margin-top:6px">Checked every night so college ends by ${dshort(p.college_by)}.</div>`);
+  const n = p.now, ph = p.phases || [];
+  const split = (lbl, x) => {
+    const c = x.college || 0, s = x.step1 || 0, tot = c + s, cp = tot ? 100 * c / tot : 0;
+    return `<div class="sp"><div class="spk"><span>${lbl}</span><span><b class="cc">${hm(c)}</b><i>·</i><b class="ss">${hm(s)}</b></span></div>
+      <div class="sbar">${tot ? `${c ? `<i class="c" style="width:${cp}%"></i>` : ""}${s ? `<i class="s" style="width:${100 - cp}%"></i>` : ""}` : `<i class="z"></i>`}</div></div>`;
+  };
+  let tl = "";
+  if (ph.length){
+    const ms = x => new Date(x + "T12:00").getTime(), t0 = ms(ph[0].from), t1 = ms(ph[ph.length - 1].to) + 864e5, span = t1 - t0;
+    const segs = ph.map(x => {
+      const wd = 100 * (ms(x.to) + 864e5 - ms(x.from)) / span, now = n && n.name === x.name;
+      const sp = x.revision ? 0 : (x.step1_pct || 0);
+      return `<div class="ph ${x.revision ? "rev" : ""} ${now ? "cur" : ""} ${sp >= 12 ? "dk" : ""}" style="width:${wd}%;--sp:${sp}" title="${esc(x.name)} · ${dshort(x.from)}–${dshort(x.to)} · ${x.revision ? "revision only" : `Step 1 ~${sp}%`}${x.weak_uw_only ? ", weak UWorld only" : ""}"><span>${x.revision ? "Rev" : sp + "%"}</span></div>`;
+    }).join("");
+    const td = v.day ? 100 * (ms(v.day) - t0) / span : -1;
+    let acc = 0;
+    const dl = ph.map(x => { const at = acc; acc += 100 * (ms(x.to) + 864e5 - ms(x.from)) / span; return at < 78 ? `<span style="left:${at}%">${dshort(x.from)}</span>` : ""; }).join("");
+    tl = `<div class="tlw"><div class="tl">${segs}${td >= 0 && td <= 100 ? `<b class="today" style="left:${td}%" title="Today"></b>` : ""}</div>
+      <div class="tld">${dl}<span class="end">🏁 ${dshort(ph[ph.length - 1].to)}</span></div>
+      <div class="cap">% = Step 1 share of new work</div></div>`;
+  }
+  return `<div class="card v3ph" title="${esc(p.why || "")}">
+    <div class="v3h"><span class="ico ic-ph" aria-hidden="true">🧩</span><div class="ht"><b>${n ? esc(n.name) : "After the exam"}</b><span class="sub">${n ? (n.upcoming ? "from " + dshort(n.from) : "until " + dshort(n.to)) : ""}</span></div>
+      <span class="lgd"><span><i class="cc"></i>College</span><span><i class="ss"></i>Step 1</span></span></div>
+    ${split("Today", p.today || {})}${split("This week", p.week || {})}${tl}
+    ${p.change ? `<div class="chg">↻ ${esc(p.change)}</div>` : ""}</div>`;
 }
 function forecastLine(v){
   const f = v.forecast_box; if (!f || !f.college_end) return "";
   const rd = f.revision_days, goal = f.revision_goal || 14, ok = rd != null && rd >= goal;
   const uwLate = f.uworld_end && f.uworld_end > f.exam;
-  const sum = `📅 <b class="${ok ? "ok" : "bad"}">${rd} revision days${ok ? " ✓" : " ⚠"}</b><span class="min">college done ~${dshort(f.college_end)} · UWorld ~${dshort(f.uworld_end)}</span>`;
-  return fold("fc", "", sum,
-    `<div class="dd">Exam ${dshort(f.exam)} · goal ${goal} revision days${uwLate && f.uw_blocks_after_exam ? ` · ${f.uw_blocks_after_exam} UWorld blocks fall after the exam` : ""}</div>
-    ${f.advice && f.advice.length ? `<div class="h" style="margin-top:10px">Suggestions</div>${f.advice.map(a => `<div class="dd" style="margin-top:4px">• ${esc(a)}</div>`).join("")}` : ""}
-    ${ONLINE ? "" : restPicker(f)}`);
+  const ms = x => new Date(x + "T12:00").getTime(), a = ms(v.day || f.made_on || f.exam), ex = ms(f.exam);
+  const end = Math.max(ex, uwLate ? ms(f.uworld_end) : ex), span = Math.max(1, end - a);
+  const pos = x => Math.max(0, Math.min(100, 100 * (ms(x) - a) / span));
+  const pc = pos(f.college_end), pe = pos(f.exam);
+  const days = f.days_left ?? (v.progress && v.progress.days_left);
+  const tips = f.advice && f.advice.length ? `<details class="sub tips" data-k="tips"${OPEN.has("tips") ? " open" : ""}><summary>💡 ${f.advice.length} ${f.advice.length === 1 ? "suggestion" : "suggestions"}</summary>${f.advice.map(x => `<div class="tip">${esc(x)}</div>`).join("")}</details>` : "";
+  return `<div class="card v3fc">
+    <div class="v3h"><span class="ico ic-fc" aria-hidden="true">📅</span><div class="ht"><b>Exam ${dshort(f.exam)}</b><span class="sub">${days != null ? days + " days left" : ""}</span></div></div>
+    <div class="tiles">
+      <div class="tile ${ok ? "good" : "low"}"><b>${rd ?? "?"}</b><span>revision days</span><em>goal ${goal}${ok ? " ✓" : ""}</em></div>
+      <div class="tile tc"><b>${dshort(f.college_end)}</b><span>college done</span></div>
+      <div class="tile ${uwLate ? "lateu" : "tu"}"><b>${f.uworld_end ? dshort(f.uworld_end) : "–"}</b><span>UWorld done</span>${uwLate && f.uw_blocks_after_exam ? `<em>${f.uw_blocks_after_exam} blocks after exam</em>` : ""}</div>
+    </div>
+    <div class="rw" role="img" aria-label="From today to the exam: college until ${dshort(f.college_end)}, then revision">
+      <i class="st" style="width:${pc}%"></i><i class="rv2" style="left:${pc}%;width:${Math.max(0, pe - pc)}%"></i>${uwLate ? `<i class="late" style="left:${pe}%;width:${100 - pe}%"></i>` : ""}<b class="ex" style="left:${pe}%"></b></div>
+    <div class="rwl"><span>today</span><span class="rl" style="left:${pe}%">🏁 exam</span></div>
+    ${tips}</div>` + (ONLINE ? "" : restPicker(f, v.day));
 }
 // 18 Dec 2026 (Youssef): the rest day is picked week by week; a fixed weekly rest day stays possible but is off
-function restPicker(f){
+function restPicker(f, today){
   const rd = new Set(f.rest_days || []), wk = new Set(f.weekly_rest_days || []);
   const days = f.week_days || [];
-  return `<div class="h" style="margin-top:12px">Rest day this week <span class="min">${rd.size ? [...rd].map(dshort).join(", ") : "none picked"}</span></div>
-    <div class="seg" id="restday">${days.map(k => `<button data-restday="${k}" class="${rd.has(k) ? "on" : ""}">${WD[new Date(k + "T12:00").getDay()]} ${+k.slice(8)}</button>`).join("")}</div>
-    <div class="dd" style="margin-top:6px">Tap a day to make it a day off for both of you (tap again to undo). Its work moves to the next study days; reviews still show.</div>
-    <details class="sub" data-k="weekly"${OPEN.has("weekly") ? " open" : ""}><summary>Fixed weekly rest day: ${wk.size ? [...wk].join(", ") : "off"}</summary>
+  return `<div class="card v3rest">
+    <div class="v3h"><span class="ico ic-rest" aria-hidden="true">🌿</span><div class="ht"><b>Rest day</b><span class="sub">${rd.size ? [...rd].map(dshort).join(", ") : "none picked this week"}</span></div></div>
+    <div class="seg days" id="restday">${days.map(k => `<button data-restday="${k}" class="${rd.has(k) ? "on" : ""} ${k === today ? "td" : ""}" title="${rd.has(k) ? "Rest day: tap to make it a study day again" : "Tap: day off for both of you"}"><small>${WD[new Date(k + "T12:00").getDay()]}</small><b>${+k.slice(8)}</b></button>`).join("")}</div>
+    <div class="hint">Tap a day off for both · tap again to undo</div>
+    <details class="sub" data-k="weekly"${OPEN.has("weekly") ? " open" : ""}><summary>⟳ Same day every week: ${wk.size ? [...wk].join(", ") : "off"}</summary>
     <div class="seg" id="rest">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => `<button data-rest="${d}" class="${wk.has(d) ? "on" : ""}">${d}</button>`).join("")}</div>
     <button class="btn" id="restsave" style="margin-top:0">Save weekly rest day</button>
-    <div class="dd" style="margin-top:6px">Only if you want the same day off every week. Leave all off to pick week by week above.</div></details>`;
+    <div class="hint">Leave all off to pick week by week.</div></details></div>`;
 }
 const WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 let FORM = null;
