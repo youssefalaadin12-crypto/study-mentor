@@ -1257,6 +1257,10 @@ const V3_USMLE = /anking|biochem|step ?1|uworld|mistake|b&b|first aid/i;
 // a review task's cards on each side. Prefers structured fields if the server ever sends them
 // (college_n / anking_n), else reads "college N · AnKing M" from the detail line.
 function revParts(t){
+  // 20 Dec 2026 (Youssef: ticking Hypertension under USMLE also ticked it under college): the server now sends one
+  // review task per side (revc: college, reva: AnKing) with side "c" / "u", each with its own tick.
+  if (t.side === "c" || t.side === "u")
+    return t.side === "u" ? {c: 0, a: t.count ?? null, split: false, side: "u"} : {c: t.count ?? null, a: 0, split: false, side: "c"};
   let c = t.college_n, a = t.anking_n;
   if (c == null || a == null){
     const m = /college\s+(\d+)\D{1,4}anking\s+(\d+)/i.exec(t.detail || "");
@@ -1297,7 +1301,7 @@ function revRow(e, side, k, ctx){
   const isNext = !pv && t === ctx.n && !ctx.nx; if (isNext) ctx.nx = true;
   const ck = t.done ? "✓" : t.unconfirmed ? "?" : "";
   const tip = t.done ? "Done (tap to undo)" : t.unconfirmed ? "Anki showed this done in old numbers: tap to confirm" : "Mark done";
-  const name = nofa((t.title || "").replace(/^Review\s+/i, ""));
+  const name = nofa((t.title || "").replace(/^Review\s+/i, "").replace(/\s+·\s+(college|AnKing)$/i, ""));
   const mate = e.other ? `<span class="rvmate" title="Same Anki deck: ticking one side ticks the topic">⇄ ${e.other} ${side === "c" ? "AnKing" : "college"}</span>` : "";
   const extra = !revParts(t).split && t.detail ? `<div class="dd rvd">${esc(t.detail)}</div>` : "";
   return `<div class="task g-rev rv rv-${side} ${t.done ? "done" : ""} ${t.unconfirmed ? "unconf" : ""} ${t.skipped ? "skip" : ""}" title="${esc(t.detail || "")}">
