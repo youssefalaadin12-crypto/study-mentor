@@ -633,6 +633,63 @@ section.mo .tip b{color:var(--tx)}
 .rs .pr span{margin-top:6px;font-weight:800;color:var(--cTx)}
 .soon{display:inline-block;margin-top:5px;font-size:11.5px;font-weight:700;color:var(--faint);padding:2px 8px;border-radius:99px;border:1px dashed var(--line2)}
 .layout>aside section.mo .rt{flex-wrap:nowrap}
+
+/* ---- 21 Dec 2026 · the combined update, in the v3 look: college = amber, USMLE = sky, everything else neutral; red only
+   when college no longer fits before its exam. College-date alert, what the plan learned (weekday strip + work that
+   slips + this week's changes), reading chapters and light sessions, the review budget line, the Friday UWorld check. ---- */
+.cfit{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:start;padding:16px 18px;margin:12px 0;border-radius:var(--r);
+ border:1px solid color-mix(in srgb,var(--red) 45%,var(--line));color:var(--tx);font-weight:500;
+ background:linear-gradient(120deg,color-mix(in srgb,var(--red) 15%,var(--card)),var(--card) 72%)}
+.cfit .ci{grid-row:span 3;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:20px;color:var(--red);
+ background:color-mix(in srgb,var(--red) 20%,transparent);border:1px solid color-mix(in srgb,var(--red) 40%,transparent)}
+.cfit>b{font:800 16.5px/1.25 var(--fd);letter-spacing:-.01em;color:var(--red)}
+.cfit .nums{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.cfit .nums span{font-size:12.5px;font-weight:700;color:var(--mut);padding:5px 11px;border-radius:99px;background:var(--chip);border:1px solid var(--line)}
+.cfit .nums span b{font:800 15px var(--fn);color:var(--tx);margin-right:4px}
+.cfit .dd{margin-top:6px}
+
+.card.pattern{padding:18px}
+.ic-pt{background:linear-gradient(135deg,color-mix(in srgb,var(--u1,var(--acc)) 35%,transparent),color-mix(in srgb,var(--c1,var(--acc)) 35%,transparent));border:1px solid var(--line)}
+.ptoff{font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--chip);border:1px solid var(--line);color:var(--mut)}
+.wkp{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wkp>div{text-align:center;padding:9px 2px 8px;border-radius:14px;background:var(--chip);border:1px solid var(--line)}
+.wkp small{display:block;font-size:11px;font-weight:700;color:var(--mut)}
+.wkp b{display:block;font:800 15px/1.15 var(--fn);margin-top:4px;color:var(--faint)}
+.wkp .up b{color:var(--grn)} .wkp .dn b{color:var(--amb)}
+.wkp .up,.wkp .dn{border-color:var(--line2);background:color-mix(in srgb,var(--acc) 7%,var(--card))}
+.wkp .rest{opacity:.45}
+.wkp .pd{display:flex;justify-content:center;gap:3px;margin-top:6px}
+.wkp .pd i{width:6px;height:6px;border-radius:50%;border:1.5px solid var(--nt,var(--mut));box-sizing:border-box}
+.wkp .pd i.on{background:var(--nt,var(--mut));border-color:transparent}
+.ptk{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin:16px 0 8px}
+.slp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:13.5px;font-weight:600;margin-top:8px}
+.slp .bar{grid-column:1/-1;margin:0;height:7px}
+.slp .bar i{background:var(--nt,var(--mut))} .slp.hot .bar i{background:var(--amb)}
+.slp em{font-style:normal;font-size:12px;color:var(--mut);font-weight:700}
+.slp .ftag{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:99px;margin-left:6px;color:var(--amb);border:1px solid color-mix(in srgb,var(--amb) 45%,transparent)}
+.ptl{list-style:none;margin:0;padding:0}
+.ptl li{position:relative;padding:4px 0 4px 16px;font-size:13.5px;line-height:1.45;color:var(--tx)}
+.ptl li:before{content:"";position:absolute;left:2px;top:12px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.ptl.ch li{font-size:12.5px;color:var(--mut)} .ptl.ch li:before{background:var(--nt,var(--mut))}
+.ptwait{font-size:12.5px;color:var(--mut);margin-top:10px}
+.pf{display:inline-block;margin-left:8px;vertical-align:2px;font-size:10.5px;font-weight:800;letter-spacing:.02em;padding:1px 7px;border-radius:99px;
+ color:var(--amb);border:1px solid color-mix(in srgb,var(--amb) 50%,transparent);background:color-mix(in srgb,var(--amb) 10%,transparent)}
+
+.grp .rd{font-size:10.5px;font-weight:800;letter-spacing:.03em;padding:2px 8px;border-radius:99px;color:var(--cTx,var(--amb));
+ border:1px solid color-mix(in srgb,var(--c2,var(--amb)) 45%,transparent);background:color-mix(in srgb,var(--c1,var(--amb)) 10%,transparent)}
+.lsess{display:flex;align-items:center;gap:12px;margin:22px 0 4px;padding:12px 14px;border-radius:var(--r2);font-size:13.5px;font-weight:600;color:var(--tx);
+ border:1px dashed color-mix(in srgb,var(--c2,var(--amb)) 55%,var(--line));background:color-mix(in srgb,var(--c1,var(--amb)) 8%,var(--card))}
+.lsess .li{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;background:linear-gradient(135deg,var(--c1,var(--amb)),var(--c2,var(--amb)))}
+.lsess b{display:block;font:800 14.5px/1.2 var(--fd)} .lsess span{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
+.task.ly .dd{font-style:italic}
+
+.dd.rvbud{display:flex;gap:10px;align-items:flex-start;margin:10px 0 6px;padding:11px 13px;border-radius:var(--r2);font-size:13px;line-height:1.45;color:var(--tx);
+ border:1px solid color-mix(in srgb,var(--u2,var(--acc)) 35%,var(--line));background:color-mix(in srgb,var(--u1,var(--acc)) 9%,var(--card))}
+.dd.rvbud:before{content:"⏳";flex:none;font-size:15px;line-height:1.3}
+
+.card.uwc{border-color:color-mix(in srgb,var(--u2,var(--acc)) 35%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--u2,var(--acc)) 10%,var(--card)),var(--card) 70%)}
+.ic-uw{background:linear-gradient(135deg,var(--u1,var(--acc)),var(--u2,var(--acc)));color:#fff}
+@media (max-width:520px){ .wkp{gap:4px} .wkp>div{padding:8px 0 7px;border-radius:11px} .wkp b{font-size:13.5px} .cfit{padding:14px} }
 </style>
 </head>
 <body data-theme="Youssef" data-look="aurora">
@@ -948,7 +1005,9 @@ function render(v){
   $("banner").textContent = (P === "Pookie" ? "🌸 Pookie · " : "Youssef · ") + v.weekday;
   $("college").textContent = v.college ? "College " + v.college : "";
   if (v.progress) $("exam").textContent = `${v.progress.days_left} days to exam`;
-  $("stale").innerHTML = staleCard(v);
+  // 21 Dec 2026 (Youssef: college must never slip past its end day silently): the planner's loudest warning, on top
+  const cfit = ((v.progress || {}).flags || []).find(f => /^COLLEGE DOESN'T FIT/.test(f));
+  $("stale").innerHTML = staleCard(v) + collegeAlert(cfit);
   if (D === "w") return weekView(v);
 
   // ring = share of today's WORK done (6 Dec 2026): every card reviewed moves it, not only whole ticked tasks
@@ -967,7 +1026,7 @@ function render(v){
   const over = v.total_min - v.hours * 60;
   const n = open.find(t => !t.skipped);   // "next": the first task neither done nor moved
   // 1. mentor note (PC only), then a one-card summary
-  $("load").innerHTML = (pv || ONLINE ? "" : mentorCard(v) + noteCard(v)) + sumCard(v, {pv, pct, doneN, n, over});
+  $("load").innerHTML = (pv || ONLINE ? "" : mentorCard(v) + noteCard(v)) + (pv ? "" : patternCard(v) + uwCheckCard(v)) + sumCard(v, {pv, pct, doneN, n, over});
   if (pv) $("now").innerHTML = `<div class="pv">Preview · the real list is made that morning</div>`;
 
   // 2. tasks to tick, 3. reviews
@@ -975,9 +1034,9 @@ function render(v){
     const prog = !pv && t.total && t.count != null && !t.done ? bar(100 * (t.total - t.count) / t.total) : "";
     const ck = t.done ? "✓" : t.unconfirmed ? "?" : "";
     const tip = t.done ? "Done (tap to undo)" : t.unconfirmed ? "Anki showed this done in old numbers: tap to confirm" : "Mark done";
-    return `<div class="task ${gcls(t.group)} ${t.done ? "done" : ""} ${t.unconfirmed ? "unconf" : ""} ${t.skipped ? "skip" : ""}">
+    return `<div class="task ${gcls(t.group)} ${t.light ? "ly" : ""} ${t.done ? "done" : ""} ${t.unconfirmed ? "unconf" : ""} ${t.skipped ? "skip" : ""}">
       ${pv ? `<span class="ck" style="opacity:.3"></span>` : `<button class="ck" data-act="tick" data-i="${i}" title="${tip}" aria-label="${tip}">${ck}</button>`}
-      <div class="body"><div class="tt">${!pv && t === n ? `<span class="nx">NEXT</span>` : ""}${esc(t.title)}${srcTag(t)}</div>
+      <div class="body"><div class="tt">${!pv && t === n ? `<span class="nx">NEXT</span>` : ""}${esc(t.title)}${srcTag(t)}${t.pattern_first ? `<span class="pf" title="You often leave this kind of work for later, so it comes first today">FIRST</span>` : ""}</div>
       ${t.detail ? `<div class="dd">${esc(t.detail)}</div>` : ""}${prog}
       ${t.skipped ? `<div class="skipnote">↷ Moved to catch-up</div>` : ""}</div>
       <div class="meta">${t.count != null && !t.done ? `<div class="cnt">${t.count}</div>` : ""}${t.mins && !t.done ? `<div class="min">~${hm(t.mins)}</div>` : ""}
@@ -985,12 +1044,14 @@ function render(v){
   };
   const isRev = t => /^Reviews/.test(t.group || "");
   let html = "", g = null;
+  const lyGroups = [...new Set(v.tasks.filter(t => t.light && !isRev(t)).map(t => t.group))];
   v.tasks.forEach((t, i) => {
     if (isRev(t)) return;
     if (t.group !== g){
       g = t.group;
       const gt = v.tasks.filter(x => x.group === g);
-      html += `<div class="grp ${gcls(g)}">${esc(nofa(g)).toUpperCase()}${pv ? (!ONLINE && v.pull && v.pull[g] ? `<button class="pull" data-pull="${esc(v.pull[g])}" title="Add it to the study day that's open now, for both of you">Do it tonight</button>` : "") : `<span class="gn">${gt.filter(x => x.done).length}/${gt.length}</span>`}</div>`;
+      if (lyGroups.length > 1 && g === lyGroups[0]) html += `<div class="lsess"><span class="li" aria-hidden="true">📖</span><div><b>Light session · ${lyGroups.length} reading chapters</b><span>Rarely asked in your past papers: skim the reading, then do every card</span></div></div>`;
+      html += `<div class="grp ${gcls(g)}">${esc(nofa(g)).toUpperCase()}${gt.length && gt.every(x => x.light) ? `<span class="rd" title="Rarely asked in your past papers: skim the reading, then do every card">READING · SKIM</span>` : ""}${pv ? (!ONLINE && v.pull && v.pull[g] ? `<button class="pull" data-pull="${esc(v.pull[g])}" title="Add it to the study day that's open now, for both of you">Do it tonight</button>` : "") : `<span class="gn">${gt.filter(x => x.done).length}/${gt.length}</span>`}</div>`;
     }
     html += row(t, i);
   });
@@ -1275,6 +1336,51 @@ function noteCard(v){
        <button class="btn ghost" data-na="${esc(x.sid)}" data-naday="${esc(x.day)}" data-yes="0">No</button></div>`
      : x.status === "done" || x.status === "failed" ? `<div class="res">${x.status === "done" ? "✓ " : "✗ "}${esc(x.result || "")}</div>` : ""}
    </div>`).join("")}</div>`;
+}
+// 21 Dec 2026 (Youssef: the site adapts to our real patterns): what the plan learned from this person's forms. A strip of
+// the week (each weekday's hours against the usual day; dots = forms so far, 3 needed), the kinds of work left on
+// their day (with the ones now shown first), and this week's changes.
+const WDS = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
+function patternCard(v){
+  const p = v.patterns; if (!p) return "";
+  const need = p.need || 3, fb = p.forms_by_wd || {}, wk = p.weekday || {}, rest = new Set(p.rest_wds || []);
+  const strip = WDS.map(w => {
+    const u = (wk[w] || {}).used, n = fb[w] || 0, pc = u != null ? Math.round((u - 1) * 100) : 0;
+    const cls = rest.has(w) ? "rest" : pc < 0 ? "dn" : pc > 0 ? "up" : "";
+    const lab = rest.has(w) ? "rest" : pc ? (pc > 0 ? "+" : "−") + Math.abs(pc) + "%" : n >= need ? "usual" : `${n}/${need}`;
+    const tip = rest.has(w) ? "Weekly rest day" : `${n} form${n === 1 ? "" : "s"} of this weekday` + (pc ? `: planned ${Math.abs(pc)}% ${pc > 0 ? "fuller" : "lighter"}` : n >= need ? ": your usual day" : `: ${need} needed before it changes anything`);
+    return `<div class="${cls}" title="${tip}"><small>${w}</small><b>${lab}</b><span class="pd">${Array.from({length: need}, (_, k) => `<i class="${k < Math.min(n, need) ? "on" : ""}"></i>`).join("")}</span></div>`;
+  }).join("");
+  const sl = Object.entries(p.slips || {}).filter(([, o]) => o.planned).map(([k, o]) => {
+    const hot = (p.first || []).includes(k), tired = (p.tired_first || []).includes(k);
+    return `<div class="slp ${hot || tired ? "hot" : ""}"><span>${esc(o.label[0].toUpperCase() + o.label.slice(1))}${hot ? `<span class="ftag">FIRST EVERY DAY</span>` : tired ? `<span class="ftag">FIRST AFTER HEAVY DAYS</span>` : ""}</span><em>left ${o.left} of ${o.planned}</em>${bar(100 * o.left / o.planned)}</div>`;
+  }).join("");
+  const learned = (p.lines || []).filter(l => !/^Still learning/.test(l));
+  const ch = (p.changes || []).slice(-5);
+  const waiting = WDS.filter(w => !rest.has(w) && (fb[w] || 0) < need).length;
+  return `<div class="card pattern">
+    <div class="v3h"><span class="ico ic-pt" aria-hidden="true">🧭</span><div class="ht"><b>What the plan learned from you</b><span class="sub">${p.forms || 0} form${p.forms === 1 ? "" : "s"} so far · it changes slowly, the plan stays shared</span></div>${p.on ? "" : `<span class="ptoff">OFF</span>`}</div>
+    <div class="wkp">${strip}</div>
+    ${waiting ? `<div class="ptwait">Each weekday needs ${need} forms before it changes anything · ${waiting} weekday${waiting === 1 ? "" : "s"} still learning.</div>` : ""}
+    ${sl ? `<div class="ptk">Work left on its day · last 4 weeks</div>${sl}` : ""}
+    ${learned.length ? `<div class="ptk">What changed and why</div><ul class="ptl">${learned.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
+    ${ch.length ? `<div class="ptk">This week</div><ul class="ptl ch">${ch.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
+  </div>`;
+}
+// 21 Dec 2026: college no longer fits before its exam (planner flag). Says how far over and what would fix it.
+function collegeAlert(flag){
+  if (!flag) return "";
+  const m = /about ([\d.]+) h .*?after (\d{4}-\d\d-\d\d).*?about (\d+) more min/.exec(flag);
+  if (!m) return `<div class="cfit"><span class="ci" aria-hidden="true">⚠</span><b>College doesn't fit before its exam</b><div class="dd">${esc(flag)}</div></div>`;
+  return `<div class="cfit"><span class="ci" aria-hidden="true">⚠</span><b>College doesn't fit before ${esc(dshort(m[2]))}${/even with Step 1 waiting/.test(flag) ? ", even with Step 1 waiting" : ""}</b>
+    <div class="nums"><span><b>${esc(m[1])} h</b>of college topics after it</span><span><b>+${esc(m[3])} min</b>a day would fix it</span></div>
+    <div class="dd">${/protect_college is off/.test(flag) ? "Step 1 doesn't make way for college yet (protect college is off). " : ""}Or fewer review minutes, or a decision on the revision days. Nothing moves until you decide.</div></div>`;
+}
+// 21 Dec 2026: the Friday UWorld check that counted blocks UWorld shows done (replan.py --uw-check --apply)
+function uwCheckCard(v){
+  const c = v.uw_check; if (!c || !(c.changed || []).length) return "";
+  return `<div class="card uwc"><div class="v3h"><span class="ico ic-uw" aria-hidden="true">🧾</span><div class="ht"><b>Friday UWorld check</b><span class="sub">${esc(dshort(c.at))} · from your UWorld stats</span></div></div>
+    <ul class="ptl">${c.changed.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
 }
 function mentorCard(v){
   const m = v.mentor; if (!m || !m.text) return "";
