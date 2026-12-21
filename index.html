@@ -252,6 +252,7 @@ body[data-look=aurora] .btn{border-radius:999px}
 .offp .frow{flex-wrap:wrap}
 .pull{float:right;min-height:28px;padding:3px 10px;border-radius:999px;border:1px solid var(--acc);background:var(--accbg);color:var(--acc);font-size:12px;font-weight:650;cursor:pointer}
 /* short notes, NEXT tag, small charts */
+.rv .nx.cry,.nx.cry{background:rgba(255,140,90,.18);color:#ffb38a}
 .note{margin:12px 0;padding:10px 14px;border-radius:var(--r2);background:var(--chip);border:1px solid var(--line);font-size:13.5px;font-weight:500}
 .nx{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:var(--gc,var(--acc));border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}
 .wk{display:flex;gap:5px;align-items:flex-end;height:92px;margin-top:8px}
@@ -1262,7 +1263,7 @@ function studyChart(c){
 const TYPE_LABEL = {normal: "Normal", rest: "Rest", family: "Family", sick: "Sick / urgent", light: "Normal"};
 const LOAD_LABEL = {light: "Light", just_right: "Just right", heavy: "Heavy"};
 // 21 Dec 2026 (Youssef: the planner reads the note): what the note seems to ask for. Nothing changes until Yes.
-const NA_LABEL = {carry: "Plan it", done_early: "Count it", defer: "Take it off", today: "Add it", rest: "Make it a rest day", load: "Mark heavy"};
+const NA_LABEL = {carry: "Plan it", done_early: "Count it", defer: "Take it off", today: "Add it", rest: "Make it a rest day", load: "Mark heavy", reviews_first: "Put them first"};
 function noteCard(v){
   const a = v.note_actions || []; if (!a.length) return "";
   return `<div class="grp g-body">FROM YOUR NOTE<span class="gn">${a.filter(x => x.status === "ask").length ? "waiting for you" : ""}</span></div>
@@ -1335,7 +1336,7 @@ function revRow(e, side, k, ctx){
   const extra = !revParts(t).split && t.detail ? `<div class="dd rvd">${esc(t.detail)}</div>` : "";
   return `<div class="task g-rev rv rv-${side} ${t.done ? "done" : ""} ${t.unconfirmed ? "unconf" : ""} ${t.skipped ? "skip" : ""}" title="${esc(t.detail || "")}">
     ${pv ? `<span class="ck" style="opacity:.3"></span>` : `<button class="ck" data-act="tick" data-i="${i}" title="${tip}" aria-label="${tip}">${ck}</button>`}
-    <div class="body"><div class="tt">${isNext ? `<span class="nx">NEXT</span>` : ""}${esc(name)}</div>
+    <div class="body"><div class="tt">${isNext ? `<span class="nx">NEXT</span>` : ""}${!pv && t.carried && !t.done ? `<span class="nx cry" title="Left undone ${t.carried > 1 ? t.carried + " study days in a row" : "last time"}: first today">↻ ${t.carried > 1 ? t.carried + "×" : "LEFT"}</span>` : ""}${esc(name)}</div>
       ${pv ? "" : `<div class="rvbar"><div class="bar"><i style="width:${pct}%"></i></div><span>${D}/${tot}</span></div>`}
       ${mate || extra ? `<div class="rvx">${mate}</div>${extra}` : ""}
       ${t.skipped ? `<div class="skipnote">↷ Moved to catch-up</div>` : ""}</div>
