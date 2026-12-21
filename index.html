@@ -1368,6 +1368,8 @@ function reviewSection(v, revs, ctx){
    <div class="rvall">
     ${pv || old ? "" : `<div class="stk" title="${done} of ${all} cards reviewed"><i class="c" style="width:${w(sc.done)}%"></i><i class="u" style="width:${w(su.done)}%"></i></div>`}
     <div class="lg"><span class="c"><i></i>College <b>${sc.left}</b></span><span class="u"><i></i>USMLE <b>${su.left}</b></span>${pv ? "" : old ? `<span class="pc">old numbers</span>` : `<span class="pc">${pct}% done</span>`}</div></div>`
+    // 21 Dec 2026 (review budget): when today's reviews run past what the plan gives them, say what can wait
+    + (!pv && !old && rl.budget_min && min > rl.budget_min + 5 ? `<div class="dd rvbud">The reviews still due today take about ${hm(min)}, more than the ${hm(rl.budget_min)} the plan gives reviews (${Math.round(100 * rl.cap)}% of your day). Go in order: what's left after that can wait for tomorrow. In Anki, set Review sort order to "Relative overdueness" so the cards left are the safest ones.</div>` : "")
     + revGroup("c", C, ctx) + revGroup("u", U, ctx);
 }
 // small "College" / "USMLE" tag on the other tasks, when the task says which side it is
