@@ -1484,7 +1484,9 @@ function daylogCard(v){
   if (!FORM || FORM.key !== P + f.day) FORM = {key: P + f.day, day: f.day, type: f.type, load: f.load || "just_right", rows: f.tasks.map(t => ({...t})), extra: f.extra_min, note: f.note,
                                                off: {}, yrows: (f.yesterday_tasks || []).map(t => ({...t}))};
   // 18 Dec 2026: Anki rows follow Anki's real numbers as you study; what you typed in the other rows stays
-  else FORM.rows = f.tasks.map(t => t.real ? {...t} : (FORM.rows.find(r => r.id === t.id) || {...t}));
+  // 21 Dec 2026: on a review deck's row, minutes typed here (not saved yet) stay while Anki's numbers refresh
+  else FORM.rows = f.tasks.map(t => { const o = FORM.rows.find(r => r.id === t.id);
+    return t.real ? (o && o.typed_edit ? {...t, typed_min: o.typed_min, typed_edit: true} : {...t}) : (o || {...t}); });
   const forYest = FORM.day !== f.day;
   const y = forYest ? (v.day_log || {})[FORM.day] || {} : null;
   const ld = forYest ? (y.load || "just_right") : FORM.load;
@@ -1503,11 +1505,14 @@ function daylogCard(v){
     <div class="dd" style="margin-top:-2px">Light: finished it, could have done more. Heavy: it felt heavy, maybe not finished. This is how it felt, not how much you did: your minutes and ticks say that.</div>
     ${forYest ? (FORM.yrows && FORM.yrows.length ? `<div class="dd">What you did that day, in minutes (ticked tasks count at their estimate until you save).</div>
       ${FORM.yrows.map((t, i) => t.real
-        ? `<div class="frow real"><span>${esc(t.title)}<br><span class="min">from Anki: ${t.units} cards</span></span><input type="number" readonly tabindex="-1" value="${t.min}"></div>`
+        ? `<div class="frow real"><span>${esc(t.title)}<br><span class="min">${t.typed ? `your minutes (Anki: ${t.units} cards)` : `from Anki: ${t.units} cards`}</span></span><input type="number" readonly tabindex="-1" value="${t.min}"></div>`
         : `<div class="frow"><span>${esc(t.title)}${t.unit_label ? `<br><span class="min">${t.unit_label}: <input class="u" type="number" min="0" max="900" inputmode="numeric" data-yunit="${i}" value="${t.units ?? ""}"></span>` : ""}</span><input type="number" min="0" max="900" inputmode="numeric" data-yrow="${i}" value="${t.min}"></div>`).join("")}`
       : `<div class="dd">Ticked tasks already count. Add anything extra.</div>`)
       : FORM.rows.length ? `<div class="dd">What you did today, in minutes. Anki cards come from Anki's own time; change First Aid, videos and UWorld if they took longer (extra sources count too).</div>
-      ${FORM.rows.map((t, i) => t.real
+      ${FORM.rows.map((t, i) => t.real && t.typable
+        // 21 Dec 2026 (Youssef): a review deck's real minutes, typed here, win over Anki's time; blank keeps Anki's
+        ? `<div class="frow"><span>${esc(t.title)}<br><span class="min">from Anki: ${t.units} cards in ${t.min} min · type your own minutes if it took longer</span></span><input type="number" min="0" max="900" inputmode="numeric" data-rtyped="${i}" placeholder="${t.min}" value="${t.typed_min ?? ""}" title="Your minutes for this deck (blank = Anki's ${t.min} min)"></div>`
+        : t.real
         ? `<div class="frow real"><span>${esc(t.title)}<br><span class="min">from Anki: ${t.units} cards</span></span><input type="number" readonly tabindex="-1" data-row="${i}" value="${t.min}" title="Anki's own time; put any correction in the note"></div>`
         : `<div class="frow"><span>${esc(t.title)}${t.unit_label ? `<br><span class="min">${t.unit_label}: <input class="u" type="number" min="0" max="900" inputmode="numeric" data-unit="${i}" value="${t.units ?? ""}"></span>` : ""}</span><input type="number" min="0" max="900" inputmode="numeric" data-row="${i}" value="${t.min}"></div>`).join("")}`
       : `<div class="dd">Nothing ticked yet. Anki time counts by itself.</div>`}
@@ -1576,6 +1581,9 @@ document.addEventListener("click", async e => {
       document.querySelectorAll("#daylog input[data-row]").forEach(inp => { const t = FORM.rows[+inp.dataset.row]; t.min = +inp.value || 0;
         const u = document.querySelector(`#daylog input[data-unit="${inp.dataset.row}"]`); if (u) t.units = u.value === "" ? null : +u.value;
         tasks[t.id] = {min: t.min, title: t.title, est: t.est, kind: t.kind, units: t.units}; });
+    if (FORM.day === CUR.daylog_form.day)   // 21 Dec 2026: typed minutes on review decks (blank keeps Anki's)
+      FORM.rows.forEach(t => { if (t.real && t.typable && t.typed_min != null)
+        tasks[t.id] = {min: t.typed_min, title: t.title, est: t.est, kind: "anki", units: t.units, typed: true}; });
     const prev = FORM.day !== CUR.daylog_form.day ? (CUR.day_log || {})[FORM.day] : null;
     if (prev && prev.tasks) Object.assign(tasks, prev.tasks);   // the day before: keep what was saved for it
     if (FORM.day !== CUR.daylog_form.day)   // 21 Dec 2026: the day before's rows, as edited here
@@ -1608,6 +1616,8 @@ document.addEventListener("input", e => {
   if (!FORM) return;
   if (e.target.dataset && e.target.dataset.row != null) FORM.rows[+e.target.dataset.row].min = +e.target.value || 0;
   if (e.target.dataset && e.target.dataset.unit != null) FORM.rows[+e.target.dataset.unit].units = e.target.value === "" ? null : +e.target.value;
+  if (e.target.dataset && e.target.dataset.rtyped != null){ const t = FORM.rows[+e.target.dataset.rtyped];
+    t.typed_min = e.target.value === "" ? null : +e.target.value; t.typed_edit = true; }
   if (e.target.dataset && e.target.dataset.yrow != null) FORM.yrows[+e.target.dataset.yrow].min = +e.target.value || 0;
   if (e.target.dataset && e.target.dataset.yunit != null) FORM.yrows[+e.target.dataset.yunit].units = e.target.value === "" ? null : +e.target.value;
   const offOpt = i => ((CUR && CUR.daylog_form && CUR.daylog_form.offplan) || [])[+i];
