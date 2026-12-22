@@ -689,6 +689,15 @@ section.mo .tip b{color:var(--tx)}
 
 .card.uwc{border-color:color-mix(in srgb,var(--u2,var(--acc)) 35%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--u2,var(--acc)) 10%,var(--card)),var(--card) 70%)}
 .ic-uw{background:linear-gradient(135deg,var(--u1,var(--acc)),var(--u2,var(--acc)));color:#fff}
+.yl{border-top:1px solid var(--line);font-size:13.5px;color:var(--tx)}
+.yl summary{display:flex;align-items:center;gap:10px;padding:10px 2px;cursor:pointer;list-style:none;font-weight:600}
+.yl summary::-webkit-details-marker{display:none}
+.yl .yn{flex:1;min-width:0} .yl .yt{flex:none;font-size:10.5px;font-weight:800;color:var(--mut)}
+.yl.sk .yt{color:var(--cTx,var(--amb))}
+.yl p{margin:0 2px 8px;line-height:1.45} .yl .yd{color:var(--mut);font-size:12.5px;padding-bottom:4px}
+.yl dl{margin:0 2px 10px;font-size:12.5px;line-height:1.45}
+.yl dl div{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;padding:2px 0}
+.yl dt{color:var(--mut);font-weight:700} .yl dd{margin:0;overflow-wrap:anywhere}
 @media (max-width:520px){ .wkp{gap:4px} .wkp>div{padding:8px 0 7px;border-radius:11px} .wkp b{font-size:13.5px} .cfit{padding:14px} }
 </style>
 </head>
@@ -1194,7 +1203,7 @@ function moreFold(v){
   if (r) chips.push(["⏱", r.week_planned_so_far ? `${Math.round(100 * r.week_real / r.week_planned_so_far)}% of plan` : `${hm(r.week_real)} this week`]);
   if (pr) chips.push(["🏁", `${pr.days_left} days`]);
   if (alertsN(v)) chips.push(["⚠", String(alertsN(v))]);
-  return fold("more", "more", moreSum("More", chips), yesterdayCard(v) + (ONLINE ? "" : timeCard(v)) + reviewsCard(v) + roadCard(v) + tkAlerts(v));
+  return fold("more", "more", moreSum("More", chips), yesterdayCard(v) + (ONLINE ? "" : timeCard(v)) + reviewsCard(v) + roadCard(v) + yieldCard(v) + tkAlerts(v));
 }
 // last night's numbers (the mentor note says it in words; the numbers live under More)
 function yData(v){
@@ -1254,6 +1263,20 @@ function roadCard(v){
     <div class="rs ex"><i class="nd"></i><div class="rb"><div class="rt"><b>College exam</b><span>${dshort(pr.exam)}</span></div></div></div></div>
     ${v.week ? `<div class="wkbio ${v.week.ok ? "ok" : "bad"}"><span>🧬 Biochem</span><b>${esc(v.week.text)}</b></div>` : ""}
     ${fl.length ? `<details class="sub tips" data-k="flags"${OPEN.has("flags") ? " open" : ""}><summary>⚠ ${fl.length} planner ${fl.length === 1 ? "warning" : "warnings"}</summary>${fl.map(f => `<div class="tip warnt">${esc(f)}</div>`).join("")}</details>` : ""}</section>`;
+}
+// 22 Dec 2026 (Youssef: "write each decision with its reasons on the site"): full time or skim, per topic, with sources
+function yieldCard(v){
+  const all = v.yield || []; if (!all.length) return "";
+  const li = (k, x) => x && x.length ? `<div><dt>${k}</dt><dd>${esc(Array.isArray(x) ? x.join(", ") : x)}</dd></div>` : "";
+  const nb = all.filter(d => d.bundled).length;
+  const row = d => `<details class="yl ${d.bundled ? "sk" : ""}" data-k="yl:${esc(d.name)}"${OPEN.has("yl:" + d.name) ? " open" : ""}>
+    <summary><span class="yn">${esc(nofa(d.name))}</span><span class="yt">${d.bundled ? "SKIM · ALL CARDS" : "FULL TIME"}</span></summary>
+    <p>${d.yours ? "Your own choice. " : ""}${esc(d.reason)}</p>
+    <dl>${li("Exam years", (d.exam_years || []).length ? d.exam_years.join(", ") : "none found")}${li("OSCE", (d.osce || []).length ? d.osce : "not found")}${li("Oral", (d.oral || []).length ? d.oral : "not found")}${li("First Aid", d.first_aid)}${li("Mehlman", d.mehlman)}${li("Also in", d.also_in)}</dl>
+    ${d.note ? `<p class="yd">${esc(d.note)}</p>` : ""}</details>`;
+  const sys = [...new Set(all.map(d => d.system))];
+  return `<section class="mo">${moHead("⚖️", "Low-yield decisions", `${nb} skim, ${all.length - nb} full time · every topic keeps all its cards`)}
+    ${sys.map(s => { const x = all.filter(d => d.system === s); return `<div class="ptk">${esc(s)}</div>${[...x.filter(d => d.bundled), ...x.filter(d => !d.bundled && d.close_call), ...x.filter(d => !d.bundled && !d.close_call)].map(row).join("")}`; }).join("")}</section>`;
 }
 // toolkit feed (tools/feed_mentor.py): per-deck numbers for both profiles + alerts
 function tkAlerts(v){
