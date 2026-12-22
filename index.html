@@ -1244,8 +1244,10 @@ function reviewsCard(v){
   if (ONLINE && !nx.length) return "";
   if (!nx.length && !rl.backlog && !rl.sec_per_review) return "";
   const mx = Math.max(1, ...nx.map(x => x.cards || 0));
-  return `<section class="mo">${moHead("🃏", "Reviews next days", rl.sec_per_review ? `your speed: ${rl.sec_per_review} s a card` : "")}
+  return `<section class="mo">${moHead("🃏", "Reviews next days", rl.kinds ? "your real seconds a card: " + Object.entries(rl.kinds).map(([k, x]) => `${({college: "college", anking: "AnKing", biochem: "biochem"})[k] || esc(k)} ${x.sec}`).join(" · ") : rl.sec_per_review ? `your speed: ${rl.sec_per_review} s a card` : "")}
+    ${rl.wait_min > 5 ? `<div class="tip">About <b>${hm(rl.wait_min)}</b> of today's reviews are more than today's share. They wait for the next days${rl.clears ? `, and the plan has them cleared by <b>${dshort(rl.clears)}</b>` : ""}.</div>` : ""}
     ${nx.length ? `<div class="mrv">${nx.map(x => `<div title="${esc(x.wd)}: ${x.cards} cards"><span class="n">${x.cards}</span><span class="bx"><i style="height:${Math.round(100 * (x.cards || 0) / mx)}%"></i></span><small>${esc(x.wd)}</small></div>`).join("")}</div>` : ""}
+    ${rl.visits ? `<div class="tip">College cards aren't counted here. They come back on their topic's visit day, in the list above.</div>` : ""}
     ${rl.backlog ? `<div class="tip">Old overdue backlog: <b>${rl.backlog} cards</b>, not in the daily plan</div>` : ""}</section>`;
 }
 function roadCard(v){
@@ -1347,14 +1349,16 @@ function studyChart(c){
 const TYPE_LABEL = {normal: "Normal", rest: "Rest", family: "Family", sick: "Sick / urgent", light: "Normal"};
 const LOAD_LABEL = {light: "Light", just_right: "Just right", heavy: "Heavy"};
 // 21 Dec 2026 (Youssef: the planner reads the note): what the note seems to ask for. Nothing changes until Yes.
-const NA_LABEL = {carry: "Plan it", done_early: "Count it", defer: "Take it off", today: "Add it", rest: "Make it a rest day", load: "Mark heavy", reviews_first: "Put them first"};
+const NA_LABEL = {carry: "Plan it", done_early: "Count it", defer: "Take it off", today: "Add it", rest: "Make it a rest day", load: "Mark heavy", reviews_first: "Put them first", task: "Put it on the list", log_uw: "Count it"};
+// 22 Dec 2026: before a note's Yes, "Do it tonight" or off-list work changes the plan, show what moves (a dry run)
+const previewText = j => j && ((j.lines || []).length || j.end || (j.not_changed || []).length) ? "This is what would change:\n\n" + ((j.lines || []).join("\n") || "No topic changes its day in the next week.") + (j.end ? "\n\n" + j.end : "") + ((j.not_changed || []).length ? "\n\nCan't be done: " + j.not_changed.join("; ") : "") + "\n\nGo ahead?" : null;
 function noteCard(v){
   const a = v.note_actions || []; if (!a.length) return "";
   return `<div class="grp g-body">FROM YOUR NOTE<span class="gn">${a.filter(x => x.status === "ask").length ? "waiting for you" : ""}</span></div>
    <div class="card noteacts g-body">${a.map(x => `<div class="na">
      ${x.quote ? `<div class="q">“${esc(x.quote)}” · ${esc(dshort(x.day))}</div>` : ""}
      <div class="t">${esc(x.text)}</div>
-     ${x.status === "ask" ? `<div class="bt">${x.kind === "carry" ? `<input type="number" min="5" max="600" inputmode="numeric" data-namin="${esc(x.sid)}" value="${x.mins || 30}" title="minutes"> min` : ""}
+     ${x.status === "ask" ? `<div class="bt">${["carry", "task", "log_uw"].includes(x.kind) ? `<input type="number" min="5" max="600" inputmode="numeric" data-namin="${esc(x.sid)}" value="${x.mins || 30}" title="minutes"> min` : ""}
        <button class="btn" data-na="${esc(x.sid)}" data-naday="${esc(x.day)}" data-yes="1">${esc(NA_LABEL[x.kind] || "Yes")}</button>
        <button class="btn ghost" data-na="${esc(x.sid)}" data-naday="${esc(x.day)}" data-yes="0">No</button></div>`
      : x.status === "done" || x.status === "failed" ? `<div class="res">${x.status === "done" ? "✓ " : "✗ "}${esc(x.result || "")}</div>` : ""}
@@ -1498,7 +1502,7 @@ function reviewSection(v, revs, ctx){
     ${pv || old ? "" : `<div class="stk" title="${done} of ${all} cards reviewed"><i class="c" style="width:${w(sc.done)}%"></i><i class="u" style="width:${w(su.done)}%"></i></div>`}
     <div class="lg"><span class="c"><i></i>College <b>${sc.left}</b></span><span class="u"><i></i>USMLE <b>${su.left}</b></span>${pv ? "" : old ? `<span class="pc">old numbers</span>` : `<span class="pc">${pct}% done</span>`}</div></div>`
     // 21 Dec 2026 (review budget): when today's reviews run past what the plan gives them, say what can wait
-    + (!pv && !old && rl.budget_min && min > rl.budget_min + 5 ? `<div class="dd rvbud">The reviews still due today take about ${hm(min)}, more than the ${hm(rl.budget_min)} the plan gives reviews (${Math.round(100 * rl.cap)}% of your day). Go in order: what's left after that can wait for tomorrow. In Anki, set Review sort order to "Relative overdueness" so the cards left are the safest ones.</div>` : "")
+    + (!pv && !old && rl.budget_min && min > rl.budget_min + 5 ? `<div class="dd rvbud">The reviews still due today take about ${hm(min)}, more than the ${hm(rl.budget_min)} the plan gives reviews today${rl.visits ? "" : ` (${Math.round(100 * rl.cap)}% of your day)`}. Go in order: what's left after that can wait for tomorrow. In Anki, set Review sort order to "Relative overdueness" so the cards left are the safest ones.</div>` : "")
     + revGroup("c", C, ctx) + revGroup("u", U, ctx);
 }
 // small "College" / "USMLE" tag on the other tasks, when the task says which side it is
@@ -1635,7 +1639,9 @@ function daylogCard(v){
     <div class="seg" id="dlload">${(f.loads || ["light","just_right","heavy"]).map(t => `<button data-load="${t}" class="${ld === t ? "on" : ""}">${LOAD_LABEL[t]}</button>`).join("")}</div>
     <div class="dd" style="margin-top:-2px">Light: finished it, could have done more. Heavy: it felt heavy, maybe not finished. This is how it felt, not how much you did: your minutes and ticks say that.</div>
     ${forYest ? (FORM.yrows && FORM.yrows.length ? `<div class="dd">What you did that day, in minutes (ticked tasks count at their estimate until you save).</div>
-      ${FORM.yrows.map((t, i) => t.real
+      ${FORM.yrows.map((t, i) => t.real && t.typable
+        ? `<div class="frow"><span>${esc(t.title)}<br><span class="min">${t.typed ? `your minutes (Anki: ${t.units} cards)` : `from Anki: ${t.units} cards in ${t.min} min · type your own minutes if it took longer`}</span></span><input type="number" min="0" max="900" inputmode="numeric" data-ytyped="${i}" placeholder="${t.min}" value="${t.typed_min ?? (t.typed ? t.min : "")}"></div>`
+        : t.real
         ? `<div class="frow real"><span>${esc(t.title)}<br><span class="min">${t.typed ? `your minutes (Anki: ${t.units} cards)` : `from Anki: ${t.units} cards`}</span></span><input type="number" readonly tabindex="-1" value="${t.min}"></div>`
         : `<div class="frow"><span>${esc(t.title)}${t.unit_label ? `<br><span class="min">${t.unit_label}: <input class="u" type="number" min="0" max="900" inputmode="numeric" data-yunit="${i}" value="${t.units ?? ""}"></span>` : ""}</span><input type="number" min="0" max="900" inputmode="numeric" data-yrow="${i}" value="${t.min}"></div>`).join("")}`
       : `<div class="dd">Ticked tasks already count. Add anything extra.</div>`)
@@ -1674,15 +1680,24 @@ document.addEventListener("click", async e => {
   if (b.dataset.na){
     const yes = b.dataset.yes === "1", mi = [...document.querySelectorAll("[data-namin]")].find(x => x.dataset.namin === b.dataset.na);
     b.disabled = true; BUSY++;
-    try { const j = await post("/api/note_action", {p: P, day: b.dataset.naday, sid: b.dataset.na, yes, mins: mi ? +mi.value : undefined});
+    try {
+      if (yes){
+        const t = b.textContent; b.textContent = "Checking…";
+        const q = previewText(await post("/api/note_action", {p: P, day: b.dataset.naday, sid: b.dataset.na, yes, mins: mi ? +mi.value : undefined, preview: true}));
+        b.textContent = t;
+        if (q && !confirm(q)){ b.disabled = false; BUSY--; return; }
+      }
+      const j = await post("/api/note_action", {p: P, day: b.dataset.naday, sid: b.dataset.na, yes, mins: mi ? +mi.value : undefined});
       toast(yes ? (j.message || "Done.") : "Left as it is.", j.status === "failed" ? "bad" : "warn"); }
     catch(err){ toast(`Nothing changed. ${err.message}`, "bad"); }
     BUSY--; load(); return;
   }
   if (b.dataset.pull){
-    if (!confirm("Add this to the study day that's open now, for both of you? The rest of the plan moves to fit.")) return;
     b.disabled = true; BUSY++;
-    try { const j = await post("/api/today", {p: P, id: b.dataset.pull}); toast(`Added to ${j.day ? dshort(j.day) : "tonight"} for both of you · ${j.revision_days} revision days.`, "warn"); }
+    try {
+      const q = previewText(await post("/api/preview", {p: P, today: b.dataset.pull})) || "Add this to the study day that's open now, for both of you? The rest of the plan moves to fit.";
+      if (!confirm(q)){ b.disabled = false; BUSY--; return; }
+      const j = await post("/api/today", {p: P, id: b.dataset.pull}); toast(`Added to ${j.day ? dshort(j.day) : "tonight"} for both of you · ${j.revision_days} revision days.`, "warn"); }
     catch(err){ toast(`Not added. ${err.message}`, "bad"); }
     BUSY--; load(); return;
   }
@@ -1718,7 +1733,9 @@ document.addEventListener("click", async e => {
     const prev = FORM.day !== CUR.daylog_form.day ? (CUR.day_log || {})[FORM.day] : null;
     if (prev && prev.tasks) Object.assign(tasks, prev.tasks);   // the day before: keep what was saved for it
     if (FORM.day !== CUR.daylog_form.day)   // 21 Dec 2026: the day before's rows, as edited here
-      (FORM.yrows || []).forEach(t => { if (!t.real) tasks[t.id] = {...(tasks[t.id] || {}), min: t.min, title: t.title, est: t.est, kind: t.kind, units: t.units}; });
+      (FORM.yrows || []).forEach(t => {
+        if (!t.real) tasks[t.id] = {...(tasks[t.id] || {}), min: t.min, title: t.title, est: t.est, kind: t.kind, units: t.units};
+        else if (t.typable && t.typed_edit && t.typed_min != null) tasks[t.id] = {min: t.typed_min, title: t.title, est: t.est, kind: "anki", units: t.units, typed: true}; });
     const offplan = FORM.day === CUR.daylog_form.day ? Object.entries(FORM.off).map(([id, c]) => {
       const o = (CUR.daylog_form.offplan || []).find(x => x.id === id) || {};
       return {id, how: c.how, min: c.min ?? o.mins ?? 0, left: c.how === "part" ? (c.left ?? Math.round((o.mins || 60) / 2)) : undefined}; }) : [];
@@ -1732,7 +1749,14 @@ document.addEventListener("click", async e => {
       } catch(err){ toast(`Check-in not sent. ${err.message}`, "bad"); }
       BUSY--; render(CUR); return;
     }
-    b.disabled = true; b.textContent = "Saving and re-planning…"; BUSY++;
+    b.disabled = true; BUSY++;
+    if (offplan.length){   // 22 Dec 2026: off-list work moves the plan: show it first
+      const was = b.textContent; b.textContent = "Checking…";
+      try { const q = previewText(await post("/api/preview", {p: P, day: FORM.day, offplan}));
+        if (q && !confirm(q)){ b.disabled = false; b.textContent = was; BUSY--; return; } }
+      catch(err){ toast(`Not saved. ${err.message}`, "bad"); b.disabled = false; b.textContent = was; BUSY--; return; }
+    }
+    b.textContent = "Saving and re-planning…";
     try { const j = await post("/api/daylog", body); FORM.extra = body.extra_min; FORM.note = body.note;
       const extra = [j.caught_up && j.caught_up.length ? `Also closed ${j.caught_up.map(dshort).join(", ")} (no form came).` : "",
                      j.done_early && j.done_early.length ? `Off the list: ${j.done_early.length} moved onto ${dshort(FORM.day)}.` : "",
@@ -1748,6 +1772,8 @@ document.addEventListener("input", e => {
   if (e.target.dataset && e.target.dataset.row != null) FORM.rows[+e.target.dataset.row].min = +e.target.value || 0;
   if (e.target.dataset && e.target.dataset.unit != null) FORM.rows[+e.target.dataset.unit].units = e.target.value === "" ? null : +e.target.value;
   if (e.target.dataset && e.target.dataset.rtyped != null){ const t = FORM.rows[+e.target.dataset.rtyped];
+    t.typed_min = e.target.value === "" ? null : +e.target.value; t.typed_edit = true; }
+  if (e.target.dataset && e.target.dataset.ytyped != null){ const t = FORM.yrows[+e.target.dataset.ytyped];
     t.typed_min = e.target.value === "" ? null : +e.target.value; t.typed_edit = true; }
   if (e.target.dataset && e.target.dataset.yrow != null) FORM.yrows[+e.target.dataset.yrow].min = +e.target.value || 0;
   if (e.target.dataset && e.target.dataset.yunit != null) FORM.yrows[+e.target.dataset.yunit].units = e.target.value === "" ? null : +e.target.value;
