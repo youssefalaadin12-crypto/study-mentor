@@ -134,6 +134,7 @@ input[type=number],textarea{background:var(--sf2);border:1px solid var(--ln);bor
  .hero{padding:18px} .hero .hl{font-size:28px} .now{grid-template-columns:minmax(0,1fr);gap:13px;padding:16px} .now .nb .btn{flex:1}
  .task.row{gap:10px;padding:11px 8px 11px 13px;grid-template-columns:28px minmax(0,1fr) auto 32px} .card,.mo{padding:15px} .wkd b{font-size:16px} #toast{bottom:84px} .how{margin-left:0} .sh h2{font-size:16px}}
 .yfull>summary{color:var(--acc);font-weight:600;font-size:14px;padding:6px 0}
+@media (pointer:coarse),(max-width:700px){.tips summary,.v3rest summary,.yl summary,.yfull>summary,.offp>summary,.ndone summary,.msg summary{min-height:44px;align-items:center} .tips summary,.v3rest summary,.yfull>summary,.offp>summary,.ndone summary{display:flex} .msg .more{padding:10px 0} .who button{min-height:40px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -171,6 +172,7 @@ input[type=number],textarea{background:var(--sf2);border:1px solid var(--ln);bor
 // no auto-ticks from old numbers, tick/skip failures shown instead of silent, apostrophes in titles no
 // longer break the buttons, out-of-order refreshes can't paint the wrong profile/day. Read-only towards Anki.
 let P = localStorage.getItem("mentor_profile") || "Youssef";
+{ const q = new URLSearchParams(location.search).get("p"); if (q === "Youssef" || q === "Pookie") P = q; }
 let D = "0";
 const $ = id => document.getElementById(id);
 const esc = s => (s ?? "").toString().replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -234,7 +236,7 @@ function toast(msg, kind = "warn"){
 }
 
 document.querySelectorAll(".who button").forEach(b => {
-  b.onclick = () => { if (P === b.dataset.p) return; P = b.dataset.p; localStorage.setItem("mentor_profile", P); clearView(); paint(); load(); };
+  b.onclick = () => { if (P === b.dataset.p) return; P = b.dataset.p; localStorage.setItem("mentor_profile", P); WOFF = 0; openView(); };
 });
 function paint(){
   document.body.dataset.theme = P;
@@ -242,12 +244,21 @@ function paint(){
   document.querySelectorAll(".who button").forEach(b => b.classList.toggle("on", b.dataset.p === P));
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.d === D));
 }
-document.querySelectorAll(".tabs button").forEach(b => { b.onclick = () => { D = b.dataset.d; WOFF = 0; paint(); load(); }; });
+document.querySelectorAll(".tabs button").forEach(b => { b.onclick = () => { D = b.dataset.d; WOFF = 0; openView(); }; });
+// 22 Dec 2026: the last numbers of each tab are kept, so a tap shows its page at once (from the top), then refreshes it.
+// With nothing kept yet, the old day never stays on screen under the new tab's name
+const SEEN = {}, viewKey = (p, d) => p + "|" + (d === "w" || d === "x" ? "0" : d);
+const SEENclear = () => { for (const k in SEEN) delete SEEN[k]; SIG = null; };   // the plan changed: keep no old tab
+function openView(){
+  paint(); SIG = null; const v = SEEN[viewKey(P, D)];
+  if (v) try { render(v); } catch(e) { clearView(); } else clearView();
+  scrollTo(0, 0); load();
+}
 // switching profile: never leave the other person's list on screen while the new one loads
 function clearView(){
   ["stale","load","now","list","week","prog","err"].forEach(id => $(id).innerHTML = "");
   $("banner").textContent = (P === "Pookie" ? "🌸 Pookie · " : "Youssef · ") + "loading…";
-  $("college").textContent = ""; $("foot").textContent = ""; CUR = null; WOFF = 0;
+  $("college").textContent = ""; $("foot").textContent = ""; CUR = null;
 }
 
 // ---------- online copy (GitHub Pages): read data.json, save taps to events.json
@@ -256,9 +267,10 @@ const REPO = ONLINE ? location.hostname.split(".")[0] + "/" + (location.pathname
 const b64d = x => decodeURIComponent(escape(atob(x.replace(/\s/g, ""))));
 const b64e = x => btoa(unescape(encodeURIComponent(x)));
 const myEvents = () => JSON.parse(localStorage.getItem("mentor_events") || "[]");
+let ASKED = false;   // 22 Dec 2026: the key question comes once per visit, not at every tap
 function token(ask){
   let t = localStorage.getItem("gh_token");
-  if (!t && ask){ t = (prompt("Paste your GitHub token once (it stays on this device only):") || "").trim(); if (t) localStorage.setItem("gh_token", t); }
+  if (!t && ask && !ASKED){ ASKED = true; t = (prompt("Paste your GitHub token once (it stays on this device only):") || "").trim(); if (t) localStorage.setItem("gh_token", t); }
   return t;
 }
 async function ghFile(path){
@@ -379,10 +391,18 @@ async function act(kind, t, btn){
   catch(e){
     row.className = was; btn.textContent = txt; btn.disabled = false; BUSY--;
     toast(`Couldn't save "${t.title}". ${e.message} Nothing changed, so tap it again.`, "bad");
+    if (!BUSY && CHECK.length){ CHECK.length = 0; SIG = null; load(); }     // the other quick taps did save
     return;
   }
-  BUSY--;
-  await load();
+  BUSY--; CHECK.push([t.id, t.title, kind, on]);
+  if (BUSY) return;               // more taps are still saving: the last one refreshes and checks them all
+  const todo = CHECK.splice(0); SIG = null;
+  if (!await load()) return;
+  for (const c of todo) checkSaved(...c);
+}
+const CHECK = [];
+function checkSaved(id, title, kind, on){
+  const t = {id, title};
   // the mentor can still disagree (for example an older server where Anki's count beats a tick): say so
   const nt = CUR && CUR.tasks && CUR.tasks.find(x => x.id === t.id);
   if (nt && kind === "tick" && !!nt.done !== on)
@@ -400,15 +420,18 @@ $("list").addEventListener("click", e => {
 document.addEventListener("click", e => { if (e.target.closest("[data-msg]") && CUR){ OPEN.add("msg"); render(CUR); } });
 $("toast").onclick = () => $("toast").className = "";
 
-let SEQ = 0;
+let SEQ = 0, SIG = null;
+const WAIT_MS = 20000;
+// 22 Dec 2026: the minute refresh repaints only when something changed (no flicker, nothing under your finger moves)
+const sigOf = v => { const {age_min, checked, ...o} = v; const f = freshness(v); return [P, D, f.stale, f.otherDay, new Date().getHours(), JSON.stringify(o)].join("|"); };
 async function getState(p, d){
   let r;
-  try { r = await fetch("/api/state?p=" + encodeURIComponent(p) + "&d=" + (d === "w" || d === "x" ? 0 : d), {cache: "no-store"}); }
+  try { r = await fetch("/api/state?p=" + encodeURIComponent(p) + "&d=" + (d === "w" || d === "x" ? 0 : d), {cache: "no-store", ...(AbortSignal.timeout ? {signal: AbortSignal.timeout(WAIT_MS)} : {})}); }
   catch(e) { throw new Error("no answer"); }
   if (!r.ok) throw new Error("error " + r.status);
   return r.json();
 }
-async function load(){
+async function load(quiet){
   const my = ++SEQ, p = P, d = D;
   let v;
   try { v = ONLINE ? await onlineView(p, d) : await getState(p, d); }
@@ -418,7 +441,10 @@ async function load(){
     return;
   }
   if (my !== SEQ || p !== P || d !== D) return;   // a newer tap on a tab/profile already won
-  try { render(v); LASTOK = new Date(); }
+  LASTOK = new Date(); SEEN[viewKey(p, d)] = v;
+  const sig = sigOf(v);
+  if (quiet === true && sig === SIG && CUR && !$("err").innerHTML){ foot(v); return true; }
+  try { render(v); SIG = sig; return true; }
   catch(e){ console.error(e); $("err").innerHTML = `<div class="err">This list couldn't be shown (${esc(e.message)}). Tell Claude; nothing was changed.</div>`; }
 }
 let LASTOK = new Date();
@@ -726,7 +752,7 @@ function roadCard(v){
     ${pr.step1_end ? `<div class="rs u"><i class="nd"></i><div class="rb"><div class="rt"><b>Step 1 first pass</b><span>~${dshort(pr.step1_end)}</span></div></div></div>` : ""}
     <div class="rs ex"><i class="nd"></i><div class="rb"><div class="rt"><b>College exam</b><span>${dshort(pr.exam)}</span></div></div></div></div>
     ${v.week ? `<div class="wkbio ${v.week.ok ? "ok" : "bad"}"><span>🧬 Biochem</span><b>${esc(v.week.text)}</b></div>` : ""}
-    ${fl.length ? `<details class="sub tips" data-k="flags"${OPEN.has("flags") ? " open" : ""}><summary>⚠ ${fl.length} planner ${fl.length === 1 ? "warning" : "warnings"}</summary>${fl.map(f => `<div class="tip warnt">${esc(f)}</div>`).join("")}</details>` : ""}</section>`;
+    ${fl.length ? `<details class="sub tips" data-k="flags"${OPEN.has("flags") ? " open" : ""}><summary>⚠ ${fl.length} planner ${fl.length === 1 ? "warning" : "warnings"}</summary>${fl.map(f => `<div class="tip warnt">${esc(f.replace(/\b(20\d\d-\d\d-\d\d)\b/g, dshort))}</div>`).join("")}</details>` : ""}</section>`;
 }
 // 22 Dec 2026 (Youssef: "write each decision with its reasons on the site"): full time or skim, per topic, with sources
 function yieldCard(v){
@@ -756,7 +782,7 @@ function deckCard(v){
    <div class="card g-rev">
    <div class="line"><span class="min">Deck</span><span class="min">New · Learn · Due &nbsp;|&nbsp; all due · done today</span></div>
    ${t.decks.map(d => `<div class="line"><span>${esc(d.deck.replace("5th year::Internal medicine", "College IM").replace("::", " › "))}</span>
-     <span class="min">${d.shown ? `${d.shown.new} · ${d.shown.learn} · <b>${d.shown.due}</b> &nbsp;|&nbsp; ` : ""}${d.due} · ${d.reviews_today}</span></div>`).join("")}
+     <span class="min">${d.shown ? `${d.shown.new} · ${d.shown.learn} · <b>${d.shown.due >= 9999 ? "9999+" : d.shown.due}</b> &nbsp;|&nbsp; ` : ""}${d.due} · ${d.reviews_today}</span></div>`).join("")}
    <div class="dd" style="margin-top:8px">${esc(src)}.</div></div>`;
 }
 // step 2 (11 Dec 2026): GitHub-style study calendar, hand-drawn SVG (no library, works offline)
@@ -978,7 +1004,7 @@ function phaseLine(v){
     const dl = ph.map(x => { const at = acc; acc += 100 * (ms(x.to) + 864e5 - ms(x.from)) / span; return at < 78 ? `<span style="left:${at}%">${dshort(x.from)}</span>` : ""; }).join("");
     tl = `<div class="tlw"><div class="tl">${segs}${td >= 0 && td <= 100 ? `<b class="today" style="left:${td}%" title="Today"></b>` : ""}</div>
       <div class="tld">${dl}<span class="end">${dshort(ph[ph.length - 1].to)}</span></div>
-      <div class="cap">% = Step 1 share of new work</div></div>`;
+      <div class="cap">% = Step 1 share of new work while college topics are left${(s => s ? `. ${hm(s)} more Step 1 fits the spare days after your last college topic` : "")(ph.reduce((a, x) => a + (x.spare_min || 0), 0))}.</div></div>`;
   }
   return `<div class="card v3ph" title="${esc(p.why || "")}">
     <div class="v3h"><span class="ico ic-ph" aria-hidden="true">🧩</span><div class="ht"><b>${n ? esc(n.name) : "After the exam"}</b><span class="sub">${n ? (n.upcoming ? "from " + dshort(n.from) : "until " + dshort(n.to)) : ""}${p.share_today != null && n && !n.upcoming ? ` · Step 1 today ~${p.share_today}%` : ""}</span></div>
@@ -1090,8 +1116,8 @@ function daylogCard(v){
         : `<div class="frow"><span>${esc(t.title)}${t.unit_label ? `<br><span class="min">${t.unit_label}: <input class="u" type="number" min="0" max="900" inputmode="numeric" data-unit="${i}" value="${t.units ?? ""}"></span>` : ""}</span><input type="number" min="0" max="900" inputmode="numeric" data-row="${i}" value="${t.min}"></div>`).join("")}`
       : `<div class="dd">Nothing ticked yet. Anki time counts by itself.</div>`}
     ${!forYest && (f.offplan || []).length ? offplanFold(f) : ""}
-    <div class="frow"><span>Extra study (min)</span><input type="number" min="0" max="900" inputmode="numeric" id="dlextra" value="${forYest ? (y.extra_min || 0) : FORM.extra || 0}"></div>
-    <textarea class="fnote" id="dlnote" maxlength="2000" placeholder="${ONLINE ? "Note for your mentor (optional, locked: only the PC reads it)" : "Note for your mentor (optional, stays on this PC)"}">${esc(forYest ? (y.note || "") : FORM.note || "")}</textarea>
+    <div class="frow"><span>Extra study (min)</span><input type="number" min="0" max="900" inputmode="numeric" id="dlextra" value="${forYest ? (FORM.extra2 ?? y.extra_min ?? 0) : FORM.extra || 0}"></div>
+    <textarea class="fnote" id="dlnote" maxlength="2000" placeholder="${ONLINE ? "Note for your mentor (optional, locked: only the PC reads it)" : "Note for your mentor (optional, stays on this PC)"}">${esc(forYest ? (FORM.note2 ?? y.note ?? "") : FORM.note || "")}</textarea>
     <button class="btn wide" id="dlsave">${ONLINE ? (sentAt && !forYest ? "Send again" : "Send to the PC") : forYest || f.closed ? "Save" : "Save and close " + esc(f.label.split(" ")[0])}</button></div>`;
 }
 // 21 Dec 2026 (Youssef: "did something not on the list"): later work done tonight. Done moves it onto this day
@@ -1126,7 +1152,7 @@ document.addEventListener("click", async e => {
       const j = await post("/api/note_action", {p: P, day: b.dataset.naday, sid: b.dataset.na, yes, mins: mi ? +mi.value : undefined});
       toast(yes ? (j.message || "Done.") : "Left as it is.", j.status === "failed" ? "bad" : "warn"); }
     catch(err){ toast(`Nothing changed. ${err.message}`, "bad"); }
-    BUSY--; load(); return;
+    BUSY--; SEENclear(); load(); return;
   }
   if (b.dataset.pull){
     b.disabled = true; BUSY++;
@@ -1135,7 +1161,7 @@ document.addEventListener("click", async e => {
       if (!confirm(q)){ b.disabled = false; BUSY--; return; }
       const j = await post("/api/today", {p: P, id: b.dataset.pull}); toast(`Added to ${j.day ? dshort(j.day) : "tonight"} for both of you · ${j.revision_days} revision days.`, "warn"); }
     catch(err){ toast(`Not added. ${err.message}`, "bad"); }
-    BUSY--; load(); return;
+    BUSY--; SEENclear(); load(); return;
   }
   if (b.dataset.type && b.closest("#dltype")){ FORM.type = b.dataset.type; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); return; }
   if (b.dataset.load && b.closest("#dlload")){ FORM.load = b.dataset.load; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); return; }
@@ -1146,7 +1172,7 @@ document.addEventListener("click", async e => {
     b.disabled = true; BUSY++;
     try { const j = await post("/api/rest_day", {p: P, day: k, on}); toast(`${dshort(k)} is ${on ? "a rest day" : "a study day again"}. Both plans updated · ${j.revision_days} revision days.`, "warn"); }
     catch(err){ toast(`Not changed. ${err.message}`, "bad"); }
-    BUSY--; load(); return;
+    BUSY--; SEENclear(); load(); return;
   }
   if (b.dataset.rest){ b.classList.toggle("on"); return; }
   if (b.id === "restsave"){
@@ -1155,7 +1181,7 @@ document.addEventListener("click", async e => {
     b.disabled = true; b.textContent = "Re-planning both lists…"; BUSY++;
     try { const j = await post("/api/weekly_rest", {p: P, days}); toast(`Rest day saved: ${days.join(", ") || "none"}. Both plans updated · ${j.revision_days} revision days.`, "warn"); }
     catch(err){ toast(`Not saved. ${err.message}`, "bad"); }
-    BUSY--; load(); return;
+    BUSY--; SEENclear(); load(); return;
   }
   if (b.id === "dlsave"){
     const tasks = {};
@@ -1199,8 +1225,10 @@ document.addEventListener("click", async e => {
                      j.not_changed && j.not_changed.length ? `Not changed: ${j.not_changed.join("; ")}.` : "",
                      j.suggestions ? `Your note has ${j.suggestions} suggestion${j.suggestions === 1 ? "" : "s"} at the top: nothing changes until you answer.` : ""].filter(Boolean).join(" ");
       toast((j.closed ? `Saved. ${dshort(FORM.day)} is closed; ${j.next_label || "the next day"} is planned.` : `Saved for ${dshort(FORM.day)}; the plan was re-made with it.`) + (extra ? " " + extra : ""), j.not_changed && j.not_changed.length ? "bad" : "warn"); }
-    catch(err){ toast(`Check-in not saved. ${err.message}`, "bad"); }
-    BUSY--; FORM = null; load();
+    catch(err){   // 22 Dec 2026: nothing typed is lost when saving fails
+      FORM.extra2 = body.extra_min; FORM.note2 = body.note; if (FORM.day === CUR.daylog_form.day){ FORM.extra = body.extra_min; FORM.note = body.note; }
+      BUSY--; b.disabled = false; b.textContent = "Try again"; toast(`Not saved. ${err.message} What you typed is still here.`, "bad"); return; }
+    BUSY--; FORM = null; SEENclear(); load();
   }
 });
 document.addEventListener("input", e => {
@@ -1216,6 +1244,8 @@ document.addEventListener("input", e => {
   const offOpt = i => ((CUR && CUR.daylog_form && CUR.daylog_form.offplan) || [])[+i];
   if (e.target.dataset && e.target.dataset.offmin != null){ const o = offOpt(e.target.dataset.offmin); if (o && FORM.off[o.id]) FORM.off[o.id].min = +e.target.value || 0; }
   if (e.target.dataset && e.target.dataset.offleft != null){ const o = offOpt(e.target.dataset.offleft); if (o && FORM.off[o.id]) FORM.off[o.id].left = +e.target.value || 0; }
+  if (e.target.id === "dlextra" && CUR && CUR.daylog_form && FORM.day !== CUR.daylog_form.day) FORM.extra2 = +e.target.value || 0;
+  if (e.target.id === "dlnote" && CUR && CUR.daylog_form && FORM.day !== CUR.daylog_form.day) FORM.note2 = e.target.value;
   if (e.target.id === "dlextra" && FORM.day === (CUR && CUR.daylog_form && CUR.daylog_form.day)) FORM.extra = +e.target.value || 0;
   if (e.target.id === "dlnote" && FORM.day === (CUR && CUR.daylog_form && CUR.daylog_form.day)) FORM.note = e.target.value;
 });
@@ -1230,9 +1260,9 @@ paint(); load();
 // refresh every minute, but not while a tap is saving (it used to repaint the old state over a fresh tick),
 // and right away when the phone/tab comes back to the page
 // 18 Dec 2026: never while typing in the evening check-in (a refresh would wipe the cursor)
-const typing = () => document.activeElement && document.activeElement.closest && document.activeElement.closest("#daylog");
-setInterval(() => { if (!BUSY && !document.hidden && !typing()) load(); }, 60000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !BUSY) load(); });
+const typing = () => document.activeElement && document.activeElement.closest && document.activeElement.closest("#daylog input,#daylog textarea,.noteacts input");
+setInterval(() => { if (!BUSY && !document.hidden && !typing()) load(true); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !BUSY && !typing()) load(true); });
 </script>
 </body>
 </html>
