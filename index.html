@@ -987,7 +987,7 @@ function revGroup(side, ents, ctx){
   const fs = revSum(fold);
   return `<section class="sec ${side === "c" ? "g-c" : "g-u"}"><div class="sh"><h2>${side === "c" ? (visits ? "College topic visits" : "College reviews") : "AnKing reviews"}</h2>
       <span class="sr">${pv ? `${S.left} cards planned` : ctx.old ? `${S.left} due on ${esc(dshort(F.snapDay))}, old numbers` : S.left ? `${S.left} cards, ~${hm(S.min)}` : "all clear ✓"}</span></div>
-    ${pv ? "" : `<div class="how">${visits ? "In Anki: Study Topics → College visit, or Rebuild all" : side === "u" ? "In Anki: open the topic's AnKing deck → Rebuild" : ""}</div>`}
+    ${pv ? "" : `<div class="how">${visits ? `In Anki: Study Topics → Build makes one deck of all of them${ctx.unf && !ctx.old ? `, plus ${ctx.unf} unfinished ${ctx.unf === 1 ? "card" : "cards"} from an earlier night` : ""}` : side === "u" ? "In Anki: open the topic's AnKing deck → Rebuild" : ""}</div>`}
     <div class="rows">${pv || ctx.old ? "" : `<div class="sprog" role="img" aria-label="${S.pct}% done"><i style="width:${S.pct}%"></i></div>`}${main.map(row).join("")}
     ${sub("revsmall-" + side, `${fold.length} small decks · ${fs.left} cards, ~${hm(Math.max(1, fs.min))}`, fold)}
     ${sub(side === "c" ? "revdone" : "revdone-u", `${rest.length} ${rest.length === 1 ? "deck" : "decks"} with nothing left ✓`, rest)}</div></section>`;
@@ -995,7 +995,7 @@ function revGroup(side, ents, ctx){
 function reviewSection(v, revs, ctx){
   // 19 Dec 2026 (Youssef: Saturday showed Friday's counts as today's): Anki numbers from an earlier day are labelled
   // as such, with no done bars, until Anki is read again
-  const pv = ctx.pv, rl = v.review_load || {}; ctx.old = !pv && !!F.otherDay;
+  const pv = ctx.pv, rl = v.review_load || {}; ctx.old = !pv && !!F.otherDay; ctx.unf = v.unfinished || 0;
   const {C, U} = revEntries(revs), min = revSum(C).min + revSum(U).min;
   // 21 Dec 2026 (review budget): when today's reviews run past what the plan gives them, say what can wait
   const wait = !pv && !ctx.old && rl.budget_min && min > rl.budget_min + 5 ? `<div class="budget">Reviews left take <b>~${hm(min)}</b> and today's plan gives them <b>${hm(rl.budget_min)}</b>. Go in order; the rest can wait for tomorrow. In Anki, set Review sort order to "Relative overdueness" so the cards left are the safest ones.</div>` : "";
