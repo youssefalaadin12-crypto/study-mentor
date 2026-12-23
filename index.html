@@ -775,20 +775,22 @@ function roadCard(v){
     ${v.week ? `<div class="wkbio ${v.week.ok ? "ok" : "bad"}"><span>🧬 Biochem</span><b>${esc(v.week.text)}</b></div>` : ""}
     ${fl.length ? `<details class="sub tips" data-k="flags"${OPEN.has("flags") ? " open" : ""}><summary>⚠ ${fl.length} planner ${fl.length === 1 ? "warning" : "warnings"}</summary>${fl.map(f => `<div class="tip warnt">${esc(f.replace(/\b(20\d\d-\d\d-\d\d)\b/g, dshort))}</div>`).join("")}</details>` : ""}</section>`;
 }
-// 22 Dec 2026 (Youssef: "write each decision with its reasons on the site"): full time or skim, per topic, with sources
+// 22 Dec 2026 (Youssef: "write each decision with its reasons on the site"). 23 Dec 2026: he read "Full time" as "high yield",
+// so each topic now shows its level and how many exam years asked it; High is open, Medium and Low fold.
 function yieldCard(v){
   const all = v.yield || []; if (!all.length) return "";
   const li = (k, x) => x && x.length ? `<div><dt>${k}</dt><dd>${esc(Array.isArray(x) ? x.join(", ") : x)}</dd></div>` : "";
-  const nb = all.filter(d => d.bundled).length;
+  const yrs = d => (d.exam_years || []).length, lv = d => d.level || (yrs(d) >= 3 ? "High" : "Medium"), nb = all.filter(d => d.bundled).length;
   const row = d => `<details class="yl ${d.bundled ? "sk" : ""}" data-k="yl:${esc(d.name)}"${OPEN.has("yl:" + d.name) ? " open" : ""}>
-    <summary><span class="yn">${esc(nofa(d.name))}</span><span class="yt">${d.bundled ? "Skim, all cards" : "Full time"}</span></summary>
+    <summary><span class="yn">${esc(nofa(d.name))}</span><span class="yt">${yrs(d) ? `${yrs(d)} exam year${yrs(d) === 1 ? "" : "s"}` : "never asked"}${d.bundled ? " · skim" : ""}</span></summary>
     <p>${d.yours ? "Your own choice. " : ""}${esc(d.reason)}</p>
-    <dl>${li("Exam years", (d.exam_years || []).length ? d.exam_years.join(", ") : "none found")}${li("OSCE", (d.osce || []).length ? d.osce : "not found")}${li("Oral", (d.oral || []).length ? d.oral : "not found")}${li("First Aid", d.first_aid)}${li("Mehlman", d.mehlman)}${li("Also in", d.also_in)}</dl>
+    <dl>${li("Exam years", yrs(d) ? d.exam_years.join(", ") : "none found")}${li("OSCE", (d.osce || []).length ? d.osce : "not found")}${li("Oral", (d.oral || []).length ? d.oral : "not found")}${li("First Aid", d.first_aid)}${li("Mehlman", d.mehlman)}${li("Also in", d.also_in)}${li("Reading", d.bundled ? "skim it, then do every card" : "full")}</dl>
     ${d.note ? `<p class="yd">${esc(d.note)}</p>` : ""}</details>`;
   const sys = [...new Set(all.map(d => d.system))];
-  return `<section class="mo">${moHead("⚖️", "Low-yield decisions", `${nb} skim, ${all.length - nb} full time · every topic keeps all its cards`)}
-    ${sys.map(s => { const x = all.filter(d => d.system === s), a = x.filter(d => d.bundled || d.close_call), f = x.filter(d => !d.bundled && !d.close_call), k = "yf:" + s;
-      return `<div class="ptk">${esc(s)}</div>${[...a.filter(d => d.bundled), ...a.filter(d => !d.bundled)].map(row).join("")}${f.length ? `<details class="yfull" data-k="${esc(k)}"${OPEN.has(k) ? " open" : ""}><summary>${f.length} topics at full time ›</summary>${f.map(row).join("")}</details>` : ""}`; }).join("")}</section>`;
+  return `<section class="mo">${moHead("⚖️", "College yield by topic", `past papers 2007 to 2026 · ${nb} skimmed · every topic keeps all its cards`)}
+    ${sys.map(s => ["High", "Medium", "Low"].map(l => { const x = all.filter(d => d.system === s && lv(d) === l).sort((a, b) => yrs(b) - yrs(a)), k = "yf:" + s + l;
+      return !x.length ? "" : l === "High" ? `<div class="ptk">${esc(s)} · high yield</div>${x.map(row).join("")}`
+        : `<details class="yfull" data-k="${esc(k)}"${OPEN.has(k) ? " open" : ""}><summary>${esc(s)} · ${l.toLowerCase()} yield, ${x.length} topic${x.length === 1 ? "" : "s"} ›</summary>${x.map(row).join("")}</details>`; }).join("")).join("")}</section>`;
 }
 // toolkit feed (tools/feed_mentor.py): per-deck numbers for both profiles + alerts
 function tkAlerts(v){
@@ -987,7 +989,7 @@ function revGroup(side, ents, ctx){
   const fs = revSum(fold);
   return `<section class="sec ${side === "c" ? "g-c" : "g-u"}"><div class="sh"><h2>${side === "c" ? (visits ? "College topic visits" : "College reviews") : "AnKing reviews"}</h2>
       <span class="sr">${pv ? `${S.left} cards planned` : ctx.old ? `${S.left} due on ${esc(dshort(F.snapDay))}, old numbers` : S.left ? `${S.left} cards, ~${hm(S.min)}` : "all clear ✓"}</span></div>
-    ${pv ? "" : `<div class="how">${visits ? `In Anki: Study Topics → Build makes one deck of all of them${ctx.unf && !ctx.old ? `, plus ${ctx.unf} unfinished ${ctx.unf === 1 ? "card" : "cards"} from an earlier night` : ""}` : side === "u" ? "In Anki: open the topic's AnKing deck → Rebuild" : ""}</div>`}
+    ${pv ? "" : `<div class="how">${visits ? `In Anki: Study Topics → Build makes one deck per topic${ctx.unf && !ctx.old ? `, plus ${ctx.unf} unfinished ${ctx.unf === 1 ? "card" : "cards"} from an earlier night in their own deck` : ""}` : side === "u" ? "In Anki: open the topic's AnKing deck → Rebuild" : ""}</div>`}
     <div class="rows">${pv || ctx.old ? "" : `<div class="sprog" role="img" aria-label="${S.pct}% done"><i style="width:${S.pct}%"></i></div>`}${main.map(row).join("")}
     ${sub("revsmall-" + side, `${fold.length} small decks · ${fs.left} cards, ~${hm(Math.max(1, fs.min))}`, fold)}
     ${sub(side === "c" ? "revdone" : "revdone-u", `${rest.length} ${rest.length === 1 ? "deck" : "decks"} with nothing left ✓`, rest)}</div></section>`;
