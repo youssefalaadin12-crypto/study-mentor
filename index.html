@@ -124,6 +124,13 @@ input[type=number],textarea{background:var(--sf2);border:1px solid var(--ln);bor
 /* progress tab */
 .pgrid{columns:2;column-gap:18px} .pgrid>*{break-inside:avoid;margin:0 0 18px;display:block} .pgrid>.pblock{background:none;border:0;padding:0} .grp{font-weight:700;font-size:16px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px} .pgrid .grp{margin-bottom:8px}
 .mbig b{font-size:27px;letter-spacing:-.02em} .mbig span{color:var(--mut);margin-left:8px} .mbig.sm b{font-size:18px} .mrow{display:flex;align-items:baseline;gap:12px;margin-bottom:6px} .mk{width:80px;color:var(--mut)} .mpct{margin-left:auto;font-weight:700;color:var(--mut)} .mpct.ok{color:var(--ok)} .mchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px} .ml{color:var(--mut);font-size:13.5px}
+.tday{display:flex;align-items:center;gap:20px;margin-top:14px} .tring{position:relative;width:104px;height:104px;flex:none} .tring svg{width:100%;height:100%;transform:rotate(-90deg)} .tring circle{fill:none;stroke-width:9;stroke:var(--sf2)} .tring .on{stroke:var(--acc);stroke-linecap:round} .tring.full .on{stroke:var(--ok)} .tring b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1.15} .tring small{font-size:12px;font-weight:600;letter-spacing:0;color:var(--mut)}
+.tnum{display:grid;gap:3px;min-width:0} .tnum .lb{color:var(--mut);font-size:14px} .tnum .big{font-size:30px;font-weight:800;letter-spacing:-.025em;line-height:1.15} .tnum em{font-style:normal;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);border-radius:20px;padding:2px 9px;margin-left:8px;white-space:nowrap;font-size:13px}
+.tseg{display:flex;gap:3px;height:10px;margin-top:18px} .tseg i{border-radius:4px;min-width:4px} .tcard .a{background:var(--acc)} .tcard .w{background:var(--u)} .tcard .e{background:var(--c)} .tcard .pl{background:var(--ln)} .tcard .g{background:var(--ok)}
+.tleg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:9px;font-size:13.5px;color:var(--mut)} .tleg b{color:var(--tx);margin-left:3px} .tleg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px} .tleg.c{justify-content:center;font-size:13px;margin-top:12px}
+.twh{display:flex;align-items:baseline;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--ln);color:var(--mut);font-size:14px} .twh b{color:var(--tx);font-size:18px;margin-left:4px}
+.tcs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px;text-align:center} .tc{display:grid;justify-items:center;padding:8px 0;border-radius:12px} .tc.td{background:var(--sf2)} .tc>b{font-size:14px;height:20px;line-height:20px;font-variant-numeric:tabular-nums} .tc b i,.tc small i{font-style:normal;font-weight:500;font-size:.82em;color:var(--mut);margin:0 1px} .tc .cp{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:122px;margin:5px 0 8px} .tc .cp i{display:block;width:22px;border-radius:7px} .tc .p{background:var(--ln);position:relative;overflow:hidden} .tc .cp .r{position:absolute;left:0;bottom:0;width:100%;border-radius:0;background:var(--acc)} .tc .cp .rs{opacity:.55} .tc .o{background:var(--ok)} .tc.fut .p{background:transparent;border:1.5px dashed color-mix(in srgb,var(--mut) 55%,transparent)} .tc .wd{font-size:13.5px;font-weight:600} .tc small{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums} .thelp{margin-top:14px}
+@media(max-width:520px){.tday{gap:15px} .tring{width:90px;height:90px} .tring b{font-size:20px} .tnum .big{font-size:25px} .tnum em{margin-left:0;display:inline-block;margin-top:4px} .tnum .lb em{display:table} .tc>b{font-size:13px} .tc small{font-size:12px;white-space:nowrap}}
 .mwk,.mrv{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin-top:14px;text-align:center;font-size:13px} .mwk .bx,.mrv .bx{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:84px} .mwk .bx i,.mrv .bx i{width:11px;border-radius:3px 3px 0 0;background:var(--acc)} .mrv .bx i{width:24px;background:var(--u)} .mwk .bx .p,.mlg .p{background:var(--ln)} .mlg .r{background:var(--acc)} .mwk .n,.mrv .n{display:block;font-weight:700;min-height:20px} .mwk small,.mrv small{display:block;color:var(--mut)} .mwk em{display:block;font-style:normal;font-size:12px;color:var(--mut)} .mlg{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-top:6px}
 .road{margin-top:4px} .rs{display:grid;grid-template-columns:14px minmax(0,1fr);gap:11px;padding-bottom:15px;position:relative} .rs .nd{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--c);background:var(--sf);margin-top:5px;z-index:1} .rs:not(:last-child)::before{content:"";position:absolute;left:5px;top:12px;bottom:-6px;width:2px;background:var(--ln)} .rs.dn .nd{background:var(--c)} .rs.u .nd{border-color:var(--u)} .rs.ex .nd{border-color:var(--acc);background:var(--acc)} .rt{display:flex;justify-content:space-between;gap:10px} .rt span,.soon{color:var(--mut);font-size:13.5px} .rs .pr{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;font-size:13.5px} .rs .bar i{background:var(--c)}
 .wkp{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center} .wkp small{display:block;color:var(--mut);font-size:12.5px} .wkp b{font-size:14px;white-space:nowrap} .wkp .up b{color:var(--ok)} .wkp .dn b{color:var(--c)} .pd{display:flex;justify-content:center;gap:3px} .pd i{width:6px;height:6px;border-radius:50%;background:var(--ln)} .pd i.on{background:var(--acc)} .ptwait{font-size:13.5px;color:var(--mut);margin-top:10px} .ptk{font-weight:700;font-size:14px;margin:16px 0 6px} .slp{margin-bottom:9px;font-size:14px} .slp em{float:right;font-style:normal;color:var(--mut)} .slp .bar{clear:both;margin-top:5px;--gc:var(--c)} .ftag{color:var(--acc);font-weight:700;font-size:12px;margin-left:6px} .ptl{margin:0;padding-left:18px;font-size:14px;color:var(--mut)}
@@ -730,23 +737,35 @@ function yesterdayCard(v){
     ${real ? `<div class="mbig"><b>${hm(ci.studied_min)}</b><span>studied of ${tgtH} h</span></div>${bar(sp)}` : ""}
     ${ci.moved && ci.moved.length ? `<div class="mchips"><span class="ml">Moved</span>${ci.moved.map(m => `<span class="pill">${esc(m)}</span>`).join("")}</div>` : ""}</section>`;
 }
+// 23 Dec 2026 (Youssef: "I feel like something is off", then "more aesthetic, a lot of text, but not confusing"): a ring for
+// today, one capsule a day for the week (its height is the plan, filled by the real time, green past the plan), and the
+// explanations one tap away. Work added during a day is kept apart from that day's plan.
 function timeCard(v){
   const r = v.realtime; if (!r) return "";
-  const t = r.today, pct = t.planned ? Math.round(100 * t.real / t.planned) : 0;
-  const wp = r.week_planned_so_far ? Math.round(100 * r.week_real / r.week_planned_so_far) : 0;
-  const mx = Math.max(60, ...r.week.map(d => Math.max(d.real || 0, d.planned || 0)));
-  const lh = r.learned;
-  const tag = d => d.type !== "normal" && d.type !== "light" ? (d.type === "exam" ? "exam" : (TYPE_LABEL[d.type] || d.type).split(" ")[0].toLowerCase()) : "";
-  return `<section class="mo">${moHead("⏱", "Real vs planned", lh ? `days sized to ${lh.hours} h, your real average${r.capacity_mode === "fixed" ? " (fixed hours)" : ""}` : "days use the hours set by hand for now")}
-    <div class="mrow"><span class="mk">Today</span><span class="mbig sm"><b>${hm(t.real)}</b><span>of ${hm(t.planned)}</span></span>${pctPill(pct, pct >= 90, t.planned > 0)}</div>
-    ${bar(Math.min(100, pct))}
-    <div class="mchips"><span class="pill"><i>Anki</i>${hm(t.anki)}</span><span class="pill"><i>tasks</i>${hm(t.tasks)}</span>${t.extra ? `<span class="pill"><i>extra</i>${hm(t.extra)}</span>` : ""}</div>
-    <div class="mrow" style="margin-top:16px"><span class="mk">This week</span><span class="mbig sm"><b>${hm(r.week_real)}</b><span>of ${hm(r.week_planned_so_far)} so far</span></span>${pctPill(wp, wp >= 90, r.week_planned_so_far > 0)}</div>
-    <div class="mwk" role="img" aria-label="Real and planned hours per day this week">${r.week.map(d => `<div class="${d.future ? "fut" : ""} ${d.day === v.day ? "td" : ""}" title="${esc(d.wd)}: real ${hm(d.real || 0)} · planned ${hm(d.planned || 0)}">
-        <span class="n">${d.real ? (d.real / 60).toFixed(1) : ""}</span>
-        <span class="bx"><i class="p" style="height:${Math.round(100 * (d.planned || 0) / mx)}%"></i><i class="r" style="height:${Math.round(100 * (d.real || 0) / mx)}%"></i></span>
-        <small>${d.wd}</small><em>${esc(tag(d))}</em></div>`).join("")}</div>
-    <div class="mlg"><span><i class="p"></i>planned</span><span><i class="r"></i>real (hours)</span></div></section>`;
+  const t = r.today, base = x => Math.max(0, (x.planned || 0) - (x.added || 0)), of = (a, b) => b ? Math.round(100 * a / b) : 0;
+  const tb = base(t), pct = of(t.real, tb), wb = Math.max(0, r.week_planned_so_far - (r.week_added || 0)), wp = of(r.week_real, wb);
+  const mx = Math.max(60, ...r.week.map(d => Math.max(d.real || 0, base(d))));
+  const cl = m => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)}<i>h</i>${String(m % 60).padStart(2, "0")}` : `${m}<i>m</i>`; };
+  const off = d => d.type !== "normal" && d.type !== "light" ? (d.type === "exam" ? "exam" : (TYPE_LABEL[d.type] || d.type).split(" ")[0].toLowerCase()) : "";
+  const day = d => { const p = base(d), x = d.real || 0, h = m => Math.max(m ? 5 : 0, Math.round(118 * m / mx)), now = d.day === v.day, o = off(d);
+    return `<div class="tc ${now ? "td" : ""} ${d.future ? "fut" : ""}" role="img" aria-label="${esc(d.wd)}: ${d.future ? "" : `studied ${hm(x)}, `}planned ${p ? hm(p) : "nothing"}">
+      <b>${d.future ? "" : cl(x)}</b><span class="cp">${x > p && p ? `<i class="o" style="height:${h(x) - h(p)}px"></i>` : ""}${p ? `<i class="p" style="height:${h(p)}px"><i class="r" style="height:${Math.min(100, of(x, p))}%"></i></i>` : x ? `<i class="p" style="height:${h(x)}px"><i class="r rs" style="height:100%"></i></i>` : ""}</span>
+      <span class="wd">${esc(d.wd)}</span><small>${p ? (d.future ? "" : "of ") + cl(p) : esc(o)}</small></div>`; };
+  const tot = Math.max(1, t.anki + t.tasks + (t.extra || 0)), seg = [["a", "Anki", t.anki], ["w", "Videos, reading, UWorld", t.tasks], ["e", "Extra", t.extra || 0]].filter(s => s[2] > 0);
+  const c = 2 * Math.PI * 42, k = "timehelp";
+  return `<section class="mo tcard">${moHead("⏱", "Real vs planned", "")}
+    <div class="tday"><div class="tring ${pct >= 100 ? "full" : ""}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42"/>${pct ? `<circle class="on" cx="50" cy="50" r="42" stroke-dasharray="${(c * Math.min(100, pct) / 100).toFixed(1)} 400"/>` : ""}</svg><b>${tb ? pct + "%" : "–"}<small>of plan</small></b></div>
+      <div class="tnum"><span class="lb">Studied today</span><b class="big">${hm(t.real)}</b><span class="lb">Plan ${hm(tb)}${t.added ? `<em>+ ${hm(t.added)} added</em>` : ""}</span></div></div>
+    ${seg.length ? `<div class="tseg" aria-hidden="true">${seg.map(s => `<i class="${s[0]}" style="flex:${s[2] / tot}"></i>`).join("")}</div>
+    <div class="tleg">${seg.map(s => `<span><i class="${s[0]}"></i>${s[1]} <b>${s[0] === "w" && t.source === "estimate" ? "about " : ""}${hm(s[2])}</b></span>`).join("")}</div>` : ""}
+    <div class="twh"><span>This week</span><b>${hm(r.week_real)}</b><span>of ${hm(wb)}</span>${pctPill(wp, wp >= 90, wb > 0)}</div>
+    <div class="tcs">${r.week.map(day).join("")}</div>
+    <div class="tleg c"><span><i class="a"></i>studied</span><span><i class="pl"></i>plan</span>${r.week.some(d => base(d) && (d.real || 0) > base(d)) ? `<span><i class="g"></i>beyond the plan</span>` : ""}</div>
+    <details class="sub tips thelp" data-k="${k}"${OPEN.has(k) ? " open" : ""}><summary>What do these numbers mean?</summary>
+      <div class="tip"><b>The week:</b> the number above a day is what you studied, the one below is its plan. A dashed bar is a coming day.</div>
+      ${t.added ? `<div class="tip"><b>Added:</b> today's own plan was ${hm(tb)}. ${hm(t.added)} of work was added to the list later, ${hm(t.planned)} in all. It doesn't lower your percentage.</div>` : ""}
+      ${t.source === "estimate" && t.tasks ? `<div class="tip"><b>Videos, reading, UWorld:</b> an estimate until you save tonight's form. Anki's time is exact.</div>` : ""}
+      ${r.learned ? `<div class="tip"><b>${r.capacity_mode === "fixed" ? "Fixed hours" : "Your usual day"}:</b> ${hm(r.learned.hours * 60)}. A day's plan can be shorter, because you share one plan and it has to fit both of you.</div>` : ""}</details></section>`;
 }
 function reviewsCard(v){
   const rl = v.review_load || {}, nx = rl.next7 || [];
