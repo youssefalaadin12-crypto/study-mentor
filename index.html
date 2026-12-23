@@ -50,7 +50,12 @@ details>summary{cursor:pointer;list-style:none} details>summary::-webkit-details
 /* hero */
 .hero{background:var(--hero);border:1px solid var(--ln);border-radius:18px;padding:22px 24px;margin-bottom:18px}
 .hero .hl{font-size:34px;font-weight:800;letter-spacing:-.025em;line-height:1.1} .hero .hs{color:var(--mut);margin:6px 0 14px} .hero .hs b{color:var(--tx)}
-.hero .bar{height:11px;background:color-mix(in srgb,var(--tx) 12%,transparent)}
+/* 23 Dec 2026 (Youssef: "Please add a progress ring"): the share of today's work that is done, in place of the bar */
+.hero.rg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+.ring{position:relative;width:124px;height:124px} .ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:10;stroke:color-mix(in srgb,var(--tx) 12%,transparent)}
+.ring .on{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .7s ease} .ring.full .on{stroke:var(--ok)} .ring.none .on{opacity:0}
+.ring b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:27px;font-weight:800;letter-spacing:-.02em;line-height:1.1} .ring small{display:block;font-size:13px;font-weight:600;letter-spacing:0;color:var(--mut)}
 .hero .hf{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px} .hero .warn{color:var(--c);font-weight:600;font-size:14px}
 .btn{border:0;background:var(--acc);color:var(--onacc);font-weight:700;border-radius:10px;padding:10px 16px;min-height:42px}
 .btn:hover{filter:brightness(1.07)} .btn:disabled{opacity:.55;cursor:default} .btn.wide{width:100%;margin-top:14px}
@@ -131,7 +136,7 @@ input[type=number],textarea{background:var(--sf2);border:1px solid var(--ln);bor
 @media (max-width:760px){
  .app{padding:0 16px 96px} .side{padding:10px 0;justify-content:space-between} .brand span:last-child{font-size:15px} #banner{font-size:25px} .head{padding:6px 0 14px}
  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;background:var(--sf);border-top:1px solid var(--ln);display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom))} .tabs button{padding:11px 2px;font-size:13px}
- .hero{padding:18px} .hero .hl{font-size:28px} .now{grid-template-columns:minmax(0,1fr);gap:13px;padding:16px} .now .nb .btn{flex:1}
+ .hero{padding:18px} .hero .hl{font-size:28px} .hero.rg{gap:12px} .ring{width:96px;height:96px} .ring b{font-size:21px} .ring small{font-size:12px} .now{grid-template-columns:minmax(0,1fr);gap:13px;padding:16px} .now .nb .btn{flex:1}
  .task.row{gap:10px;padding:11px 8px 11px 13px;grid-template-columns:28px minmax(0,1fr) auto 32px} .card,.mo{padding:15px} .wkd b{font-size:16px} #toast{bottom:84px} .how{margin-left:0} .sh h2{font-size:16px}}
 .yfull>summary{color:var(--acc);font-weight:600;font-size:14px;padding:6px 0}
 @media (pointer:coarse),(max-width:700px){.tips summary,.v3rest summary,.yl summary,.yfull>summary,.offp>summary,.ndone summary,.msg summary{min-height:44px;align-items:center} .tips summary,.v3rest summary,.yfull>summary,.offp>summary,.ndone summary{display:flex} .msg .more{padding:10px 0} .who button{min-height:40px}}
@@ -340,11 +345,12 @@ async function onlineView(p, d){
   const data = JSON.parse(txt);
   const pv = data.profiles && data.profiles[p];
   if (!pv) return {profile: p, error: `No list for ${p} yet. Her profile has to be opened in Anki on the PC once.`};
-  const v = JSON.parse(JSON.stringify(pv[d === "w" || d === "x" ? "0" : d]));
-  // show taps made on this device that the PC hasn't picked up yet
-  const gen = new Date(data.generated.replace(" ", "T")).getTime();
+  // 22 Dec 2026: the copy holds nothing twice: what both people share, today's view, and only what differs on a later day
+  const v = JSON.parse(JSON.stringify({...data.shared, ...pv["0"], ...pv[d === "w" || d === "x" ? "0" : d]}));
+  // show taps made on this device that the PC hasn't picked up yet (the copy lists the ones it has)
+  const gen = new Date(data.generated.replace(" ", "T")).getTime(), applied = data.applied && new Set(data.applied);
   for (const e of myEvents()){
-    if (e.p !== p || e.date !== v.day || e.ts < gen) continue;
+    if (e.p !== p || e.date !== v.day || (applied ? applied.has(e.eid) : e.ts < gen)) continue;
     const t = (v.tasks || []).find(x => x.id === e.id);
     if (!t) continue;
     if (e.type === "skip") t.skipped = e.on; else { t.done = e.done; t.ticked = e.done; t.unconfirmed = false; if (e.done) t.skipped = false; }
@@ -460,6 +466,12 @@ function staleCard(v){
     : `Anki numbers from ${F.otherDay ? esc(dshort(F.snapDay)) + ", " : ""}${esc(F.at)}. Open ${esc(P)}'s profile in Anki to update them.`}${unconf ? " Tap <b>?</b> on tasks you really finished." : ""}</div>`;
 }
 
+// 22 Dec 2026: a form sent from the phone that the PC couldn't use (nobody was told before, and the day stayed open)
+function failedForm(v){
+  const f = v.form_failed; if (!f) return "";
+  return `<div class="note">The form sent from the phone for ${esc(dshort(f.day))} (at ${esc((f.t || "").slice(11))}) didn't go through on the PC${f.error ? `: ${esc(f.error)}` : ""}. Send it again, or fill it in on the PC.</div>`;
+}
+
 // details stay open across the 1-minute refresh (not across a reload: the page always opens simple)
 const OPEN = new Set();
 document.addEventListener("toggle", e => { const d = e.target; if (d && d.dataset && d.dataset.k) d.open ? OPEN.add(d.dataset.k) : OPEN.delete(d.dataset.k); }, true);
@@ -481,7 +493,7 @@ function render(v){
   if (v.progress) $("exam").textContent = `${v.progress.days_left} days to exam`;
   // 21 Dec 2026 (Youssef: college must never slip past its end day silently): the planner's loudest warning, on top
   const cfit = ((v.progress || {}).flags || []).find(f => /^COLLEGE DOESN'T FIT/.test(f));
-  $("stale").innerHTML = staleCard(v) + collegeAlert(cfit);
+  $("stale").innerHTML = staleCard(v) + failedForm(v) + collegeAlert(cfit);
   if (D === "w") return weekView(v);
   if (D === "x") return progressView(v);
 
@@ -548,10 +560,17 @@ function taskRow(t, i, o){
 }
 function heroCard(v, x){
   if (x.pv) return `<div class="hero"><div class="hl">~${hm(v.total_min)} planned</div><div class="hs">${v.tasks.length} tasks. The real list is made that morning, so it can still change.</div></div>`;
-  return `<div class="hero"><div class="hl">${!x.n ? "All done for today 🎉" : x.left >= 1 ? `~${hm(x.left)} left` : "Almost done"}</div>
+  return `<div class="hero rg"><div><div class="hl">${!x.n ? "All done for today 🎉" : x.left >= 1 ? `~${hm(x.left)} left` : "Almost done"}</div>
     <div class="hs"><b>${x.doneN} of ${x.all}</b> tasks done${v.cap ? `, <b>${hm(v.cap.today)}</b> studied` : ""}</div>
-    <div class="bar" role="img" aria-label="${x.pct}% of today's work done"><i style="width:${x.pct}%"></i></div>
-    <div class="hf"><button class="btn ghost" data-night="1">Close the day</button>${x.over > 20 ? `<span class="warn">${hm(x.over)} over your usual day, go in order</span>` : ""}</div></div>`;
+    <div class="hf"><button class="btn ghost" data-night="1">Close the day</button>${x.over > 20 ? `<span class="warn">${hm(x.over)} over your usual day, go in order</span>` : ""}</div></div>${ring(x.pct, !x.n)}</div>`;
+}
+// it starts where it stood and moves to the new share, so a tick is seen; a quiet refresh doesn't move it
+let RING = {};
+function ring(pct, all){
+  const p = all ? 100 : Math.min(99, pct), from = RING[P] ?? p;
+  RING[P] = p;
+  if (from !== p) requestAnimationFrame(() => requestAnimationFrame(() => { const c = document.querySelector(".ring .on"); if (c) c.style.strokeDashoffset = 100 - p; }));
+  return `<div class="ring${p === 100 ? " full" : p ? "" : " none"}" role="img" aria-label="${p}% of today's work done"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/><circle class="on" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100" style="stroke-dashoffset:${100 - from}"/></svg><b>${p}%<small>done</small></b></div>`;
 }
 function nextCard(v, t){
   const i = v.tasks.indexOf(t), side = /^Reviews/.test(t.group || "") ? (revParts(t).side === "u" || revParts(t).a && !revParts(t).c ? "g-u" : "g-c") : gcls(t.group);
@@ -559,10 +578,11 @@ function nextCard(v, t){
     <div class="dd">${[t.count != null ? `${t.count} ${t.count === 1 ? "card" : "cards"}` : "", t.mins >= .5 ? "~" + hm(t.mins) : "", esc((t.detail || "").replace(/^Topic visit · /, "").replace(/( · |^)\d+ (cards?|due)(?= ·|$)/, ""))].filter(Boolean).join(" · ")}</div></div>
     <div class="nb"><button class="btn" data-act="tick" data-i="${i}">Done</button><button class="btn ghost" data-act="skip" data-i="${i}" title="Moves it to catch-up">Not today</button></div></div>`;
 }
-// folded in the day, open in the evening; a tap on it (or "Close the day") is remembered until the page reloads
+// folded in the day, open in the evening and while the day before is still waiting for its form; a tap on it (or "Close
+// the day") is remembered until the page reloads
 let NIGHT = null;
 function nightFold(v, inner){
-  const h = new Date().getHours(), f = v.daylog_form || {}, op = NIGHT ?? (h >= 18 || h < DAY_START_H);
+  const h = new Date().getHours(), f = v.daylog_form || {}, op = NIGHT ?? (h >= 18 || h < DAY_START_H || !!(f.held && !f.closed));
   return `<details class="night" id="night"${op ? " open" : ""}><summary><span>How was ${esc((f.label || "today").split(" ")[0])}?<small>${f.closed ? "Closed. You can still correct it." : f.saved ? "Saved " + esc((f.saved_at || "").slice(11)) : "Two taps and your minutes. Saving plans the next day."}</small></span></summary>${inner}</details>`;
 }
 document.addEventListener("click", e => {
@@ -705,8 +725,9 @@ function yesterdayCard(v){
   const ci = yData(v); if (!ci) return "";
   const tgtH = v.cap && v.cap.learned ? v.cap.learned : ci.planned_h;
   const sp = tgtH ? Math.round(100 * (ci.studied_min || 0) / (tgtH * 60)) : 0;
-  return `<section class="mo">${moHead("🌙", "Yesterday", esc(ci.verdict || ""), pctPill(sp, sp >= 90, tgtH > 0))}
-    <div class="mbig"><b>${hm(ci.studied_min || 0)}</b><span>studied of ${tgtH} h</span></div>${bar(sp)}
+  const real = ci.studied_min != null;      // no number for that day: show the verdict only
+  return `<section class="mo">${moHead("🌙", "Yesterday", esc(ci.verdict || ""), pctPill(sp, sp >= 90, real && tgtH > 0))}
+    ${real ? `<div class="mbig"><b>${hm(ci.studied_min)}</b><span>studied of ${tgtH} h</span></div>${bar(sp)}` : ""}
     ${ci.moved && ci.moved.length ? `<div class="mchips"><span class="ml">Moved</span>${ci.moved.map(m => `<span class="pill">${esc(m)}</span>`).join("")}</div>` : ""}</section>`;
 }
 function timeCard(v){
@@ -831,7 +852,7 @@ function studyChart(c){
      <div style="font-weight:800;color:var(--tx)">${h.min ? (h.min/60).toFixed(1) : ""}</div>
      <div style="height:${Math.round(80 * h.min / mx)}px;background:var(--gc);border-radius:6px 6px 2px 2px;opacity:${h.day === "today" ? 1 : h.tracked ? .75 : .3}"></div>
      <div>${h.day === "today" ? "Today" : days[new Date(h.day + "T12:00").getDay()]}</div></div>`).join("")}</div>
-   <div class="dd" style="margin-top:8px">Anki time + ticked reading and videos (faded: Anki only).</div></div>`;
+   <div class="dd" style="margin-top:8px">Anki time + the minutes in your form; before the form, ticked tasks at their estimate (faded: Anki only).</div></div>`;
 }
 
 // ---------- 18 Dec 2026: the mentor's side of the page (local copy only: these fields are never published)
