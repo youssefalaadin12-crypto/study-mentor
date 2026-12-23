@@ -962,7 +962,7 @@ function revParts(t){
     if (m){ c = +m[1]; a = +m[2]; }
   }
   if (c != null && a != null) return {c, a, split: true};
-  const u = /^(bio|uw|ank|bb|mis)[:-]/i.test(t.id || "") || V3_USMLE.test(t.title || "");
+  const u = /^(bio|rsub|uw|ank|bb|mis)[:-]/i.test(t.id || "") || V3_USMLE.test(t.title || "");
   const n = t.count ?? null;
   return u ? {c: 0, a: n, split: false, side: "u"} : {c: n, a: 0, split: false, side: "c"};
 }
