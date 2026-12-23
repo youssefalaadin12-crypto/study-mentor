@@ -611,7 +611,7 @@ document.addEventListener("click", e => {
 // everything that isn't today's work: what the plan learned, hours, reviews, road, decisions
 function progressView(v){
   const b = h => h ? `<div class="pblock">${h}</div>` : "";
-  $("list").innerHTML = `<div class="pgrid">${ONLINE ? "" : timeCard(v)}${uwLeftCard(v)}${yesterdayCard(v)}${roadCard(v)}${b(calendar(v))}${reviewsCard(v)}${v.cap ? b(studyChart(v.cap)) : ""}${patternCard(v)}${uwCheckCard(v)}${b(deckCard(v))}${yieldCard(v)}${tkAlerts(v)}</div>`;
+  $("list").innerHTML = `<div class="pgrid">${timeCard(v)}${uwLeftCard(v)}${yesterdayCard(v)}${roadCard(v)}${b(calendar(v))}${reviewsCard(v)}${v.cap ? b(studyChart(v.cap)) : ""}${patternCard(v)}${uwCheckCard(v)}${b(deckCard(v))}${yieldCard(v)}${tkAlerts(v)}</div>`;
   foot(v);
 }
 function foot(v){
