@@ -19,9 +19,9 @@ body[data-theme=Pookie]{--bg:#fdf3f6;--sf:#fff;--sf2:#fbe9ef;--ln:#f0d3dd;--tx:#
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:84px}
 body{margin:0;background:var(--bg);color:var(--tx);font:500 15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
-button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 a{color:var(--u)} b{font-weight:700}
 .app{max-width:1180px;margin:0 auto;padding:0 24px 48px}
 /* top bar */
@@ -111,6 +111,9 @@ input[type=number],textarea{background:var(--sf2);border:1px solid var(--ln);bor
 .night .card{border-top:0;border-radius:0 0 14px 14px} .checkin .dd{margin:4px 0}
 .frow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--ln)} .frow>span{min-width:0;font-weight:600} .frow .min{font-weight:500} .frow.real input{opacity:.65}
 .fnote{width:100%;min-height:92px;resize:vertical;margin-top:8px} .offp{border-top:1px solid var(--ln);padding:11px 0} .offp>summary{font-weight:600;color:var(--acc)}
+/* 24 Dec 2026: extra work in the night form */
+.xtra{border-top:1px solid var(--ln);padding:12px 0 2px} .xtra .seg{margin:10px 0} .xrow,.xask{background:var(--sf2);border-radius:11px;padding:10px 12px;margin-top:8px} .xrow input,.xrow select{background:var(--sf);border:1px solid var(--ln);border-radius:9px;min-height:40px;padding:7px 9px}
+.xrow .xh{display:flex;gap:8px} .xrow .xh>:first-child{flex:1;min-width:0;font-weight:600} .xrow .xx{border:0;background:none;color:var(--mut);min-width:40px;min-height:40px;border-radius:9px} .xrow .xn{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px;font-size:14px;color:var(--mut)} .xrow .xn label{display:flex;align-items:center;gap:6px} .xrow .xn input{width:70px} .xask b{display:block} .xask .seg{margin:8px 0 0}
 /* week */
 .wkhero{margin-bottom:14px} .wknav{display:flex;align-items:center;justify-content:space-between} .wkt{text-align:center} .wkt span{display:block;color:var(--mut);font-size:14px} .wkt b{font-size:22px} .wkarr{width:42px;height:42px;border-radius:10px;border:1px solid var(--ln);background:none;font-size:20px} .wkarr:disabled{opacity:.3;cursor:default}
 .wkchips{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:10px 0 14px} .chip,.pill{background:var(--sf2);border:0;border-radius:7px;padding:4px 10px;font-size:13.5px;font-weight:600} .pill i{font-style:normal;color:var(--mut);font-weight:500;margin-right:6px} .wkbk{color:var(--acc)}
@@ -629,7 +632,7 @@ function foot(v){
 let WOFF = 0;   // 0 = this week, -1 = last week, 1 = next week (kept across the 1-minute refresh)
 const WK_ST = {done: ["✓", "Done"], made_up: ["↺", "Made up"], missed: ["✗", "Missed"], moved: ["→", "Moved on"],
                today: ["", "Today"], planned: ["", ""]};
-const WK_KIND = {topic: "Topic", video: "B&B", uworld: "UWorld", note: "Your task"};
+const WK_KIND = {topic: "Topic", video: "B&B", uworld: "UWorld", note: "Your task", extra: "Extra"};
 const wkRange = w => { const [a, b] = [w.from, w.to].map(dshort); return a.split(" ")[1] === b.split(" ")[1] ? `${a.split(" ")[0]} – ${b}` : `${a} – ${b}`; };
 const wkCount = xs => ({done: xs.filter(x => x.state === "done" || x.state === "made_up").length,
                         miss: xs.filter(x => x.state === "missed").length, n: xs.filter(x => x.state !== "moved").length});
@@ -826,7 +829,7 @@ function uwLeftCard(v){
   const mx = Math.max(1, ...u.systems.map(s => s.n));
   const row = s => `<div class="ur${s.end ? "" : " no"}"><span class="nm" title="${esc(s.name)}">${esc(UW_SHORT[s.name] || s.name)}</span><span class="tr"><i style="width:${Math.max(3, 100 * s.n / mx)}%"></i></span><b>${s.n}</b><small>${s.end ? "by " + esc(dshort(s.end)) : "not planned"}</small></div>`;
   const rest = u.systems.slice(6);
-  return `<section class="mo uwl">${moHead("🎯", "UWorld left for Step 1", `stats from ${dshort(u.at.slice(0, 10))}`)}
+  return `<section class="mo uwl">${moHead("🎯", "UWorld left for Step 1", `stats from ${dshort(u.at.slice(0, 10))}${u.logged ? ` + ${u.logged} from your forms` : ""}`)}
     <div class="ut"><div class="ug"><svg viewBox="0 0 104 104" role="img" aria-label="${pc(u.right)}% right, ${pc(u.wrong)}% to redo, ${pc(u.new)}% not seen"><circle cx="52" cy="52" r="47"/>${arc("g", 0, u.right)}${arc("a", u.right, u.right + u.wrong)}</svg><b>${pc(u.right)}%<small>done right</small></b></div>
       <div class="un"><div><i class="a"></i><b>${n(u.wrong)}</b><span>incorrects to redo</span></div><div><i class="s"></i><b>${n(u.new)}</b><span>not seen yet</span></div><div class="t"><b>${n(u.wrong + u.new)}</b><span>left of ${n(u.bank)}</span></div></div></div>
     <div class="us"><div class="uh"><span>What it does for Step 1</span></div>
@@ -939,7 +942,7 @@ function studyChart(c){
 const TYPE_LABEL = {normal: "Normal", rest: "Rest", family: "Family", sick: "Sick / urgent", light: "Normal"};
 const LOAD_LABEL = {light: "Light", just_right: "Just right", heavy: "Heavy"};
 // 21 Dec 2026 (Youssef: the planner reads the note): what the note seems to ask for. Nothing changes until Yes.
-const NA_LABEL = {carry: "Plan it", done_early: "Count it", defer: "Take it off", today: "Add it", rest: "Make it a rest day", load: "Mark heavy", reviews_first: "Put them first", task: "Put it on the list", log_uw: "Count it"};
+const NA_LABEL = {carry: "Plan it", done_early: "Count it", defer: "Take it off", today: "Add it", rest: "Make it a rest day", load: "Mark heavy", reviews_first: "Put them first", task: "Put it on the list", log_uw: "Count it", fix_uw: "Use them", log_work: "Count it"};
 // 22 Dec 2026: before a note's Yes, "Do it tonight" or off-list work changes the plan, show what moves (a dry run)
 const previewText = j => j && ((j.lines || []).length || j.end || (j.not_changed || []).length) ? "This is what would change:\n\n" + ((j.lines || []).join("\n") || "No topic changes its day in the next week.") + (j.end ? "\n\n" + j.end : "") + ((j.not_changed || []).length ? "\n\nCan't be done: " + j.not_changed.join("; ") : "") + "\n\nGo ahead?" : null;
 function noteCard(v, which){
@@ -947,7 +950,7 @@ function noteCard(v, which){
   const li = a.map(x => `<div class="na">
      ${x.quote ? `<div class="q">“${esc(x.quote)}” · ${esc(dshort(x.day))}</div>` : ""}
      <div class="t">${esc(x.text)}</div>
-     ${x.status === "ask" ? `<div class="bt">${["carry", "task", "log_uw"].includes(x.kind) ? `<input type="number" min="5" max="600" inputmode="numeric" data-namin="${esc(x.sid)}" value="${x.mins || 30}" title="minutes"> min` : ""}
+     ${x.status === "ask" ? `<div class="bt">${["carry", "task", "log_uw", "fix_uw", "log_work"].includes(x.kind) ? `<input type="number" min="5" max="600" inputmode="numeric" data-namin="${esc(x.sid)}" value="${x.mins || 30}" title="minutes"> min` : ""}
        <button class="btn" data-na="${esc(x.sid)}" data-naday="${esc(x.day)}" data-yes="1">${esc(NA_LABEL[x.kind] || "Yes")}</button>
        <button class="btn ghost" data-na="${esc(x.sid)}" data-naday="${esc(x.day)}" data-yes="0">No</button></div>`
      : x.status === "done" || x.status === "failed" ? `<div class="res">${x.status === "done" ? "✓ " : "✗ "}${esc(x.result || "")}</div>` : ""}
@@ -1179,15 +1182,27 @@ function onlineFormCard(v){
 function daylogCard(v){
   const f = v.daylog_form; if (!f) return "";
   const sentAt = ONLINE ? sentCheckin(P, f.day) : null;
-  if (!FORM || FORM.key !== P + f.day) FORM = {key: P + f.day, day: f.day, type: f.type, load: f.load || "just_right", rows: f.tasks.map(t => ({...t})), extra: f.extra_min, note: f.note,
-                                               off: {}, yrows: (f.yesterday_tasks || []).map(t => ({...t}))};
+  if (!FORM || FORM.key !== P + f.day){
+    // 24 Dec 2026: the other form already closed the night and this one hasn't come: it opens on that night, not on the new
+    // day, and what was typed in it before the site moved on stays
+    const was = FORM && f.yesterday_missing && FORM.key === P + f.yesterday && FORM.day === f.yesterday ? FORM : null;
+    FORM = {key: P + f.day, day: was || f.yesterday_missing && !f.saved && !f.tasks.some(t => +t.min) ? f.yesterday : f.day,
+            type: f.type, load: f.load || "just_right", rows: f.tasks.map(t => ({...t})), extra: f.extra_min, note: f.note, off: {},
+            yrows: (f.yesterday_tasks || []).map(t => { const o = was && was.rows.find(r => r.id === t.id);
+              return !o ? {...t} : !t.real ? {...t, min: o.min, units: o.units} : o.typed_edit ? {...t, typed_min: o.typed_min, typed_edit: true} : {...t}; }),
+            xr: [], xdel: new Set(), uwans: null};
+    if (was) Object.assign(FORM, {type: was.type, load: was.load, off: was.off, xr: was.xr, xdel: was.xdel, uwans: was.uwans, extra2: was.extra, note2: was.note});
+  }
   // 18 Dec 2026: Anki rows follow Anki's real numbers as you study; what you typed in the other rows stays
   // 21 Dec 2026: on a review deck's row, minutes typed here (not saved yet) stay while Anki's numbers refresh
   else FORM.rows = f.tasks.map(t => { const o = FORM.rows.find(r => r.id === t.id);
     return t.real ? (o && o.typed_edit ? {...t, typed_min: o.typed_min, typed_edit: true} : {...t}) : (o || {...t}); });
+  // 24 Dec 2026: extra work saved with these two days, also what was saved since the form was opened (a note's Yes)
+  for (const [home, rows] of [[f.day, f.xrows], [f.yesterday, f.yesterday_xrows]]) for (const r of rows || [])
+    if (!FORM.xdel.has(r.k) && !FORM.xr.some(o => o.k === r.k)) FORM.xr.push({...r, home});
   const forYest = FORM.day !== f.day;
   const y = forYest ? (v.day_log || {})[FORM.day] || {} : null;
-  const ld = forYest ? (y.load || "just_right") : FORM.load;
+  const ld = FORM.load;
   // 18 Dec 2026: name the study day, also after midnight ("How was Thursday 17 Dec?")
   return `<div class="grp g-body">HOW WAS ${esc((forYest ? WD[new Date(FORM.day + "T12:00").getDay()] + " " + dshort(FORM.day) : f.label).toUpperCase())}?<span class="gn">${f.saved && !forYest ? "saved " + esc((f.saved_at || "").slice(11)) : sentAt && !forYest ? "sent " + esc(sentAt) : ""}</span></div>
    <div class="card checkin g-body" id="daylog">
@@ -1195,6 +1210,7 @@ function daylogCard(v){
     ${f.closed && !forYest ? `<div class="dd">${esc(f.label)} is closed and the next study day is planned (see Tomorrow). You can still correct it here.</div>` : ""}
     ${f.held && !forYest && !f.closed ? `<div class="dd"><b>Still on ${esc(f.label)}:</b> it isn't closed yet, so the site stays on it. Saving this form closes it and opens ${esc(f.next_label || "the next day")}. Nothing closes it by the clock.</div>`
       : f.after_midnight && !forYest && !f.closed ? `<div class="dd">It's after midnight: this is still ${esc(f.label)}'s study night. Saving closes it and plans the next day.</div>` : ""}
+    ${f.yesterday_missing ? `<div class="dd"><b>${esc(f.yesterday_long)} still needs your answers.</b> The other form closed it already; yours counts the same.${forYest ? "" : " Pick it here:"}</div>` : ""}
     <div class="seg" id="dlday"><button data-day="${f.day}" class="${forYest ? "" : "on"}">${esc(f.label.split(" ")[0])} (this study day)</button><button data-day="${f.yesterday}" class="${forYest ? "on" : ""}">${esc(f.yesterday_label)}${f.yesterday_saved ? " ✓" : ""}</button></div>
     <div class="dd">What kind of day?</div>
     <div class="seg" id="dltype">${f.types.map(t => `<button data-type="${t}" class="${(FORM.type || "normal") === t ? "on" : ""}">${TYPE_LABEL[t]}</button>`).join("")}</div>
@@ -1216,20 +1232,44 @@ function daylogCard(v){
         ? `<div class="frow real"><span>${esc(t.title)}<br><span class="min">from Anki: ${t.units} cards</span></span><input type="number" readonly tabindex="-1" data-row="${i}" value="${t.min}" title="Anki's own time; put any correction in the note"></div>`
         : `<div class="frow"><span>${esc(t.title)}${t.unit_label ? `<br><span class="min">${t.unit_label}: <input class="u" type="number" min="0" max="900" inputmode="numeric" data-unit="${i}" value="${t.units ?? ""}"></span>` : ""}</span><input type="number" min="0" max="900" inputmode="numeric" data-row="${i}" value="${t.min}"></div>`).join("")}`
       : `<div class="dd">Nothing ticked yet. Anki time counts by itself.</div>`}
-    ${!forYest && (f.offplan || []).length ? offplanFold(f) : ""}
-    <div class="frow"><span>Extra study (min)</span><input type="number" min="0" max="900" inputmode="numeric" id="dlextra" value="${forYest ? (FORM.extra2 ?? y.extra_min ?? 0) : FORM.extra || 0}"></div>
+    ${extraPart(f)}
+    ${(!forYest || f.yesterday_missing) && (f.offplan || []).some(o => o.day > FORM.day) ? offplanFold(f) : ""}
+    <div class="frow"><span>Other minutes<br><span class="min">only what is in no line above</span></span><input type="number" min="0" max="900" inputmode="numeric" id="dlextra" value="${forYest ? (FORM.extra2 ?? y.extra_min ?? 0) : FORM.extra || 0}"></div>
     <textarea class="fnote" id="dlnote" maxlength="2000" placeholder="${ONLINE ? "Note for your mentor (optional, locked: only the PC reads it)" : "Note for your mentor (optional, stays on this PC)"}">${esc(forYest ? (FORM.note2 ?? y.note ?? "") : FORM.note || "")}</textarea>
     <button class="btn wide" id="dlsave">${ONLINE ? (sentAt && !forYest ? "Send again" : "Send to the PC") : forYest || f.closed ? "Save" : "Save and close " + esc(f.label.split(" ")[0])}</button></div>`;
 }
+// 24 Dec 2026 (Youssef: "It's very important to have every extra blocks that we do logged, or any extra work that we do, so the
+// planner knows exactly what he deals with"): UWorld questions outside the list and any other work, for this day or another
+// day of the last week. Questions come off what the plan still has. When UWorld counts more questions than the forms, it asks here.
+const xday = k => WD[new Date(k + "T12:00").getDay()] + " " + dshort(k);
+function extraPart(f){
+  const q = f.uwq || {options: [{v: "", t: "UWorld"}], days: [], rate: 3}, ask = q.ask, mine = FORM.xr.filter(r => r.home === FORM.day);
+  const days = [FORM.day, ...q.days.filter(k => k !== FORM.day)];
+  const opt = (v, t, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(t)}</option>`;
+  const lab = v => v.split("+").map(k => ((q.options.find(o => o.v === k) || {}).t || k).replace(/ · .*/, "")).join(" + ");
+  const row = r => { const i = FORM.xr.indexOf(r), uw = r.kind === "uw", known = q.options.some(o => o.v === (r.src || ""));
+    return `<div class="xrow"><div class="xh">${uw ? `<select data-xf="${i}:src" aria-label="UWorld subject">${known ? "" : opt(r.src, lab(r.src), true)}${q.options.map(o => opt(o.v, o.v ? o.t : "UWorld, another subject", known && o.v === (r.src || ""))).join("")}</select>`
+        : `<input type="text" maxlength="120" data-xf="${i}:title" value="${esc(r.title || "")}" placeholder="What was it? A lecture, reading, Sketchy…" aria-label="What the extra work was">`}<button class="xx" data-xdel="${i}" aria-label="Remove" title="Remove">✕</button></div>
+      <div class="xn">${uw ? `<label><input type="number" min="1" max="200" inputmode="numeric" data-xf="${i}:q" value="${r.q ?? ""}">questions</label>` : ""}<label><input type="number" min="0" max="900" inputmode="numeric" data-xf="${i}:min" value="${r.min ?? ""}" placeholder="${uw && r.q ? Math.round(r.q * q.rate) : ""}">min</label>
+        ${days.length > 1 ? `<label>on <select data-xf="${i}:day" aria-label="Day">${(days.includes(r.day) ? days : [r.day, ...days]).map(k => opt(k, xday(k), k === r.day)).join("")}</select></label>` : ""}</div></div>`; };
+  const added = FORM.xr.some(r => r.ask);
+  const askBox = !ask ? "" : `<div class="xask"><b>${ask.kind === "missing" ? `UWorld counts ${ask.n} questions that are on none of your forms.` : `Your forms have ${ask.n} more questions than UWorld counts.`}</b>
+     <span class="dd">${ask.kind === "missing" ? `Done after ${esc(dshort(ask.from))}, up to ${esc(dshort(ask.to))}. ${added ? "They are in the line below: change the minutes or the day if they are wrong." : "Add them, so their time counts too."}` : `Counted up to ${esc(dshort(ask.to))}. Which one should the plan use?`}</span>
+     <div class="seg">${ask.kind === "missing" ? `<button data-xask="add" class="${added ? "on" : ""}">Add them</button>` : `<button data-xask="use" class="${FORM.uwans === "use" ? "on" : ""}">Use UWorld's number</button>`}<button data-xask="leave" class="${FORM.uwans === "leave" ? "on" : ""}">Leave it</button></div></div>`;
+  return `<div class="xtra"><b>Did anything extra?</b><div class="dd">Questions outside the list come off what is left in the plan, so its time goes to the next work. Anki time counts by itself.</div>
+    ${askBox}${mine.map(row).join("")}
+    <div class="seg"><button data-xadd="uw">+ UWorld questions</button><button data-xadd="work">+ Other work</button></div></div>`;
+}
+const xnew = o => FORM.xr.push({k: "x" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), home: FORM.day, day: FORM.day, src: "", q: null, min: null, title: "", ...o});
 // 21 Dec 2026 (Youssef: "did something not on the list"): later work done tonight. Done moves it onto this day
 // for you (the plan for both is re-made); part of a topic also plans what is left
 function offplanFold(f){
   const n = Object.keys(FORM.off).length;
-  return `<details class="offp" data-k="offp"${OPEN.has("offp") || n ? " open" : ""}><summary>Did something not on the list?${n ? ` (${n})` : ""}</summary>
-    <div class="dd">Work planned for a later day that you did tonight. Done moves it onto ${esc(f.label.split(" ")[0])} for you, and the plan is re-made when you save.</div>
-    ${f.offplan.map((o, i) => { const c = FORM.off[o.id]; return `<div class="frow"><span>${esc(o.title)}<br><span class="min">planned ${esc(dshort(o.day))}</span>
+  return `<details class="offp" data-k="offp"${OPEN.has("offp") || n ? " open" : ""}><summary>Did work planned for a later day?${n ? ` (${n})` : ""}</summary>
+    <div class="dd">Work planned for a later day that you did tonight. Done moves it onto ${esc((FORM.day === f.day ? f.label : f.yesterday_long).split(" ")[0])} for you, and the plan is re-made when you save.</div>
+    ${f.offplan.map((o, i) => { const c = FORM.off[o.id]; return o.day <= FORM.day ? "" : `<div class="frow"><span>${esc(o.title)}<br><span class="min">planned ${esc(dshort(o.day))}</span>
       <div class="seg" data-offid="${esc(o.id)}"><button data-off="" class="${c ? "" : "on"}">No</button><button data-off="done" class="${c && c.how === "done" ? "on" : ""}">Done</button>${o.kind === "topic" && !o.id.startsWith("c:") ? `<button data-off="part" class="${c && c.how === "part" ? "on" : ""}">Part of it</button>` : ""}</div>
-      ${c && c.how === "part" ? `<span class="min">minutes still left: <input class="u" type="number" min="5" max="600" inputmode="numeric" data-offleft="${i}" value="${c.left ?? Math.round(o.mins / 2)}"></span>` : ""}</span>
+      ${c && c.how === "part" ? `<span class="min">minutes still left: <input class="u" type="number" min="5" max="600" inputmode="numeric" data-offleft="${i}" value="${c.left ?? Math.round(o.mins / 2)}"></span>` : ""}${c && o.q ? `<span class="min">questions: <input class="u" type="number" min="0" max="200" inputmode="numeric" data-offq="${i}" value="${c.q ?? o.q}"></span>` : ""}</span>
       ${c ? `<input type="number" min="0" max="900" inputmode="numeric" data-offmin="${i}" value="${c.min ?? o.mins}" title="minutes you spent on it">` : ""}</div>`; }).join("")}
   </details>`;
 }
@@ -1239,6 +1279,19 @@ document.addEventListener("click", async e => {
     const id = b.closest("[data-offid]").dataset.offid;
     if (!b.dataset.off) delete FORM.off[id]; else FORM.off[id] = {...(FORM.off[id] || {}), how: b.dataset.off};
     OPEN.add("offp"); render(CUR); return;
+  }
+  if (b.dataset.xadd){
+    const q = (CUR.daylog_form.uwq || {}).options || [];
+    xnew({kind: b.dataset.xadd, src: b.dataset.xadd === "uw" && q.length ? q[0].v : ""}); render(CUR); return;
+  }
+  if (b.dataset.xdel){ const [r] = FORM.xr.splice(+b.dataset.xdel, 1); FORM.xdel.add(r.k); render(CUR); return; }
+  if (b.dataset.xask){
+    const q = CUR.daylog_form.uwq, a = q.ask, had = FORM.xr.findIndex(r => r.ask);
+    if (had >= 0) FORM.xr.splice(had, 1);
+    FORM.uwans = b.dataset.xask === "add" || FORM.uwans === b.dataset.xask ? null : b.dataset.xask;
+    // the same key on the phone and here, so an answer given on both is one line
+    if (b.dataset.xask === "add" && had < 0) xnew({k: `ask${a.at.replace(/\D/g, "")}n${a.n}`, kind: "uw", ask: true, src: q.options[0].v, q: a.n, min: a.min, day: a.day});
+    render(CUR); return;
   }
   if (b.dataset.na){
     const yes = b.dataset.yes === "1", mi = [...document.querySelectorAll("[data-namin]")].find(x => x.dataset.namin === b.dataset.na);
@@ -1285,7 +1338,9 @@ document.addEventListener("click", async e => {
     BUSY--; SEENclear(); load(); return;
   }
   if (b.id === "dlsave"){
-    const tasks = {};
+    const tasks = {}, xr = FORM.xr.filter(r => r.home === FORM.day);
+    const bad = xr.find(r => r.kind === "uw" ? !(r.q >= 1) : !(r.title || "").trim() || !r.min);
+    if (bad){ toast(bad.kind === "uw" ? "Not saved yet. Write how many extra UWorld questions you did, or remove that line." : "Not saved yet. Write what the other work was and its minutes, or remove that line.", "bad"); return; }
     if (FORM.day === CUR.daylog_form.day)
       document.querySelectorAll("#daylog input[data-row]").forEach(inp => { const t = FORM.rows[+inp.dataset.row]; t.min = +inp.value || 0;
         const u = document.querySelector(`#daylog input[data-unit="${inp.dataset.row}"]`); if (u) t.units = u.value === "" ? null : +u.value;
@@ -1299,10 +1354,13 @@ document.addEventListener("click", async e => {
       (FORM.yrows || []).forEach(t => {
         if (!t.real) tasks[t.id] = {...(tasks[t.id] || {}), min: t.min, title: t.title, est: t.est, kind: t.kind, units: t.units};
         else if (t.typable && t.typed_edit && t.typed_min != null) tasks[t.id] = {min: t.typed_min, title: t.title, est: t.est, kind: "anki", units: t.units, typed: true}; });
-    const offplan = FORM.day === CUR.daylog_form.day ? Object.entries(FORM.off).map(([id, c]) => {
-      const o = (CUR.daylog_form.offplan || []).find(x => x.id === id) || {};
-      return {id, how: c.how, min: c.min ?? o.mins ?? 0, left: c.how === "part" ? (c.left ?? Math.round((o.mins || 60) / 2)) : undefined}; }) : [];
-    const body = {p: P, day: FORM.day, type: FORM.type || "normal", load: FORM.load || "just_right", tasks, extra_min: +($("dlextra").value) || 0, note: $("dlnote").value, offplan};
+    const later = id => (CUR.daylog_form.offplan || []).find(x => x.id === id) || {};
+    const offplan = FORM.day === CUR.daylog_form.day || CUR.daylog_form.yesterday_missing ? Object.entries(FORM.off).filter(([id]) => !(later(id).day <= FORM.day)).map(([id, c]) => {
+      const o = later(id);
+      return {id, how: c.how, min: c.min ?? o.mins ?? 0, q: c.q, left: c.how === "part" ? (c.left ?? Math.round((o.mins || 60) / 2)) : undefined}; }) : [];
+    const body = {p: P, day: FORM.day, type: FORM.type || "normal", load: FORM.load || "just_right", tasks, extra_min: +($("dlextra").value) || 0, note: $("dlnote").value, offplan,
+      xrows: xr.map(r => ({k: r.k, kind: r.kind, src: r.src, q: r.q, min: r.min, title: r.title, day: r.day})),
+      uw_answer: FORM.uwans && CUR.daylog_form.uwq && CUR.daylog_form.uwq.ask ? {at: CUR.daylog_form.uwq.ask.at, answer: FORM.uwans} : undefined};
     if (ONLINE){   // 18 Dec 2026: lock it with the PC's key, then send it the same way as ticks
       b.disabled = true; b.textContent = "Locking and sending…"; BUSY++;
       try {
@@ -1324,6 +1382,7 @@ document.addEventListener("click", async e => {
       const extra = [j.caught_up && j.caught_up.length ? `Also closed ${j.caught_up.map(dshort).join(", ")} (no form came).` : "",
                      j.done_early && j.done_early.length ? `Off the list: ${j.done_early.length} moved onto ${dshort(FORM.day)}.` : "",
                      j.not_changed && j.not_changed.length ? `Not changed: ${j.not_changed.join("; ")}.` : "",
+                     j.uw_left ? `Extra questions counted. Left to do: ${j.uw_left.join(", ")}.` : "",
                      j.suggestions ? `Your note has ${j.suggestions} suggestion${j.suggestions === 1 ? "" : "s"} at the top: nothing changes until you answer.` : ""].filter(Boolean).join(" ");
       toast((j.closed ? `Saved. ${dshort(FORM.day)} is closed; ${j.next_label || "the next day"} is planned.` : `Saved for ${dshort(FORM.day)}; the plan was re-made with it.`) + (extra ? " " + extra : ""), j.not_changed && j.not_changed.length ? "bad" : "warn"); }
     catch(err){   // 22 Dec 2026: nothing typed is lost when saving fails
@@ -1334,6 +1393,12 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("input", e => {
   if (!FORM) return;
+  if (e.target.dataset && e.target.dataset.xf){      // 24 Dec 2026: a line of extra work
+    const [i, k] = e.target.dataset.xf.split(":"), r = FORM.xr[+i], val = e.target.value;
+    r[k] = k === "q" || k === "min" ? (val === "" ? null : +val) : val;
+    if (k === "q"){ const m = document.querySelector(`#daylog [data-xf="${i}:min"]`); if (m) m.placeholder = r.q ? Math.round(r.q * ((CUR.daylog_form.uwq || {}).rate || 3)) : ""; }
+    return;
+  }
   if (e.target.dataset && e.target.dataset.row != null) FORM.rows[+e.target.dataset.row].min = +e.target.value || 0;
   if (e.target.dataset && e.target.dataset.unit != null) FORM.rows[+e.target.dataset.unit].units = e.target.value === "" ? null : +e.target.value;
   if (e.target.dataset && e.target.dataset.rtyped != null){ const t = FORM.rows[+e.target.dataset.rtyped];
@@ -1344,6 +1409,7 @@ document.addEventListener("input", e => {
   if (e.target.dataset && e.target.dataset.yunit != null) FORM.yrows[+e.target.dataset.yunit].units = e.target.value === "" ? null : +e.target.value;
   const offOpt = i => ((CUR && CUR.daylog_form && CUR.daylog_form.offplan) || [])[+i];
   if (e.target.dataset && e.target.dataset.offmin != null){ const o = offOpt(e.target.dataset.offmin); if (o && FORM.off[o.id]) FORM.off[o.id].min = +e.target.value || 0; }
+  if (e.target.dataset && e.target.dataset.offq != null){ const o = offOpt(e.target.dataset.offq); if (o && FORM.off[o.id]) FORM.off[o.id].q = e.target.value === "" ? null : +e.target.value; }
   if (e.target.dataset && e.target.dataset.offleft != null){ const o = offOpt(e.target.dataset.offleft); if (o && FORM.off[o.id]) FORM.off[o.id].left = +e.target.value || 0; }
   if (e.target.id === "dlextra" && CUR && CUR.daylog_form && FORM.day !== CUR.daylog_form.day) FORM.extra2 = +e.target.value || 0;
   if (e.target.id === "dlnote" && CUR && CUR.daylog_form && FORM.day !== CUR.daylog_form.day) FORM.note2 = e.target.value;
@@ -1361,7 +1427,7 @@ paint(); load();
 // refresh every minute, but not while a tap is saving (it used to repaint the old state over a fresh tick),
 // and right away when the phone/tab comes back to the page
 // 18 Dec 2026: never while typing in the evening check-in (a refresh would wipe the cursor)
-const typing = () => document.activeElement && document.activeElement.closest && document.activeElement.closest("#daylog input,#daylog textarea,.noteacts input");
+const typing = () => document.activeElement && document.activeElement.closest && document.activeElement.closest("#daylog input,#daylog textarea,#daylog select,.noteacts input");
 setInterval(() => { if (!BUSY && !document.hidden && !typing()) load(true); }, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !BUSY && !typing()) load(true); });
 </script>
