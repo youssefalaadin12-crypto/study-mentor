@@ -542,6 +542,7 @@ function render(v){
   const isRev = t => /^Reviews/.test(t.group || "");
   let g = null, rows = "";
   const lyGroups = [...new Set(v.tasks.filter(t => t.light && !isRev(t)).map(t => t.group))];
+  const lyRead = gs => v.tasks.some(t => gs.includes(t.group) && /First Aid/.test(t.title));      // 24 Dec: some have no First Aid pages
   const close = () => { if (rows) html += `<div class="rows">${rows}</div></section>`; rows = ""; };
   v.tasks.forEach((t, i) => {
     if (isRev(t)) return;
@@ -550,8 +551,8 @@ function render(v){
       const gt = v.tasks.filter(y => y.group === g);
       if (!pv && gt.length === 1 && gt[0] === n) return;      // already shown as the next task, alone in its group
       const gm = gt.filter(y => !y.done && !y.skipped).reduce((a, y) => a + (y.mins || 0), 0);
-      if (lyGroups.length > 1 && g === lyGroups[0]) html += `<div class="lsess"><b>Light session, ${lyGroups.length} reading chapters.</b> Rarely asked in your past papers: skim the reading, then do every card.</div>`;
-      html += `<section class="sec ${gcls(g)}"><div class="sh"><h2>${esc(nofa(g))}${gt.length && gt.every(y => y.light) ? `<span class="tag" title="Rarely asked in your past papers: skim the reading, then do every card">Skim</span>` : ""}</h2>
+      if (lyGroups.length > 1 && g === lyGroups[0]) html += `<div class="lsess"><b>Light session, ${lyGroups.length} short chapters.</b> Rarely asked in your past papers: ${lyRead(lyGroups) ? "skim the reading, then do every card" : "no First Aid reading, just do every card"}.</div>`;
+      html += `<section class="sec ${gcls(g)}"><div class="sh"><h2>${esc(nofa(g))}${gt.length && gt.every(y => y.light) ? (lyRead([g]) ? `<span class="tag" title="Rarely asked in your past papers: skim the reading, then do every card">Skim</span>` : `<span class="tag" title="Rarely asked in your past papers: no First Aid reading, just do every card">Rarely asked</span>`) : ""}</h2>
         ${pv && !ONLINE && v.pull && v.pull[g] ? `<button class="pull" data-pull="${esc(v.pull[g])}" title="Add it to the study day that's open now, for both of you">Do it tonight</button>`
           : `<span class="sr">${gt.every(y => y.done) ? "done ✓" : gm >= 1 ? "~" + hm(gm) : ""}</span>`}</div>`;
     }
@@ -595,8 +596,9 @@ function ring(pct, all){
   return `<div class="ring${p === 100 ? " full" : p ? "" : " none"}" role="img" aria-label="${p}% of today's work done"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/><circle class="on" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100" style="stroke-dashoffset:${100 - from}"/></svg><b>${p}%<small>done</small></b></div>`;
 }
 function nextCard(v, t){
+  const topic = /^(New topic|Carried over): /.test(t.group || "") ? nofa(t.group.replace(/^[^:]+: /, "")) : "";      // 24 Dec: "College deck" of which topic
   const i = v.tasks.indexOf(t), side = /^Reviews/.test(t.group || "") ? (revParts(t).side === "u" || revParts(t).a && !revParts(t).c ? "g-u" : "g-c") : gcls(t.group);
-  return `<div class="task now ${side}"><div><div class="nl">Do this next</div><div class="nt">${esc(nofa(t.title).replace(/\s+·\s+(college|AnKing)$/i, (m, x) => side === "g-c" || side === "g-u" ? "" : m))}</div>
+  return `<div class="task now ${side}"><div><div class="nl">Do this next</div><div class="nt">${topic && topic !== nofa(t.title) ? esc(topic) + ": " : ""}${esc(nofa(t.title).replace(/\s+·\s+(college|AnKing)$/i, (m, x) => side === "g-c" || side === "g-u" ? "" : m))}</div>
     <div class="dd">${[t.count != null ? `${t.count} ${t.count === 1 ? "card" : "cards"}` : "", t.mins >= .5 ? "~" + hm(t.mins) : "", esc((t.detail || "").replace(/^Topic visit · /, "").replace(/( · |^)\d+ (cards?|due)(?= ·|$)/, ""))].filter(Boolean).join(" · ")}</div></div>
     <div class="nb"><button class="btn" data-act="tick" data-i="${i}">Done</button><button class="btn ghost" data-act="skip" data-i="${i}" title="Moves it to catch-up">Not today</button></div></div>`;
 }
