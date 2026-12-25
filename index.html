@@ -1231,20 +1231,12 @@ function daylogCard(v){
     <div class="seg" id="dlload">${(f.loads || ["light","just_right","heavy"]).map(t => `<button data-load="${t}" class="${ld === t ? "on" : ""}">${LOAD_LABEL[t]}</button>`).join("")}</div>
     <div class="dd" style="margin-top:-2px">Light: finished it, could have done more. Heavy: it felt heavy, maybe not finished. This is how it felt, not how much you did: your minutes and ticks say that.</div>
     ${forYest ? (FORM.yrows && FORM.yrows.length ? `<div class="dd">What you did that day, in minutes (ticked tasks count at their estimate until you save).</div>
-      ${FORM.yrows.map((t, i) => t.real && t.typable
-        ? `<div class="frow"><span>${esc(t.title)}<br><span class="min">${t.typed ? `your minutes (Anki: ${t.units} cards)` : `from Anki: ${t.units} cards in ${t.min} min · type your own minutes if it took longer`}</span></span><input type="number" min="0" max="900" inputmode="numeric" data-ytyped="${i}" placeholder="${t.min}" value="${t.typed_min ?? (t.typed ? t.min : "")}"></div>`
-        : t.real
-        ? `<div class="frow real"><span>${esc(t.title)}<br><span class="min">${t.typed ? `your minutes (Anki: ${t.units} cards)` : `from Anki: ${t.units} cards`}</span></span><input type="number" readonly tabindex="-1" value="${t.min}"></div>`
-        : `<div class="frow"><span>${esc(t.title)}${t.unit_label ? `<br><span class="min">${t.unit_label}: <input class="u" type="number" min="0" max="900" inputmode="numeric" data-yunit="${i}" value="${t.units ?? ""}"></span>` : ""}</span><input type="number" min="0" max="900" inputmode="numeric" data-yrow="${i}" value="${t.min}"></div>`).join("")}`
+      ${FORM.yrows.map((t, i) => isXan(t) ? "" : yRow(t, i)).join("")}`
       : `<div class="dd">Ticked tasks already count. Add anything extra.</div>`)
       : FORM.rows.length ? `<div class="dd">What you did today, in minutes. Anki cards come from Anki's own time; change First Aid, videos and UWorld if they took longer (extra sources count too).</div>
-      ${FORM.rows.map((t, i) => t.real && t.typable
-        // 21 Dec 2026 (Youssef): a review deck's real minutes, typed here, win over Anki's time; blank keeps Anki's
-        ? `<div class="frow"><span>${esc(t.title)}<br><span class="min">from Anki: ${t.units} cards in ${t.min} min · type your own minutes if it took longer</span></span><input type="number" min="0" max="900" inputmode="numeric" data-rtyped="${i}" placeholder="${t.min}" value="${t.typed_min ?? ""}" title="Your minutes for this deck (blank = Anki's ${t.min} min)"></div>`
-        : t.real
-        ? `<div class="frow real"><span>${esc(t.title)}<br><span class="min">from Anki: ${t.units} cards</span></span><input type="number" readonly tabindex="-1" data-row="${i}" value="${t.min}" title="Anki's own time; put any correction in the note"></div>`
-        : `<div class="frow"><span>${esc(t.title)}${t.unit_label ? `<br><span class="min">${t.unit_label}: <input class="u" type="number" min="0" max="900" inputmode="numeric" data-unit="${i}" value="${t.units ?? ""}"></span>` : ""}</span><input type="number" min="0" max="900" inputmode="numeric" data-row="${i}" value="${t.min}"></div>`).join("")}`
+      ${FORM.rows.map((t, i) => isXan(t) ? "" : tRow(t, i)).join("")}`
       : `<div class="dd">Nothing ticked yet. Anki time counts by itself.</div>`}
+    ${xanPart(f, forYest, forYest ? FORM.yrows || [] : FORM.rows, forYest ? yRow : tRow)}
     ${extraPart(f)}
     ${(!forYest || f.yesterday_missing) && (f.offplan || []).some(o => o.day > FORM.day) ? offplanFold(f) : ""}
     <div class="frow"><span>Other minutes<br><span class="min">only what is in no line above</span></span><input type="number" min="0" max="900" inputmode="numeric" id="dlextra" value="${forYest ? (FORM.extra2 ?? y.extra_min ?? 0) : FORM.extra || 0}"></div>
@@ -1264,6 +1256,25 @@ function weekendPart(f){
     ${w.map(x => { const on = (FORM.ahead || {})[x.day] || x.set; return `<div class="dd">${esc(xday(x.day))}${x.set === "course" ? " · Allam course" : ""}</div><div class="seg">${Object.entries(DAYSET).map(([k, t]) => `<button data-ahead="${x.day}" data-set="${k}" class="${on === k || on === "course" && k === "study" ? "on" : ""}">${t}</button>`).join("")}</div>`; }).join("")}</div>`;
 }
 const xday = k => WD[new Date(k + "T12:00").getDay()] + " " + dshort(k);
+// 25 Dec 2026 (Youssef): the Anki work of the night that no task explains, deck by deck, filled in by itself. UWorld cards
+// always have their own line. Each minute is on one line only, and the day's total already holds them
+const isXan = t => (t.id || "").startsWith("xan:");
+const yRow = (t, i) => t.real && t.typable
+        ? `<div class="frow"><span>${esc(t.title)}<br><span class="min">${t.typed ? `your minutes (Anki: ${t.units} cards)` : `from Anki: ${t.units} cards in ${t.min} min · type your own minutes if it took longer`}</span></span><input type="number" min="0" max="900" inputmode="numeric" data-ytyped="${i}" placeholder="${t.min}" value="${t.typed_min ?? (t.typed ? t.min : "")}"></div>`
+        : t.real
+        ? `<div class="frow real"><span>${esc(t.title)}<br><span class="min">${t.typed ? `your minutes (Anki: ${t.units} cards)` : `from Anki: ${t.units} cards`}</span></span><input type="number" readonly tabindex="-1" value="${t.min}"></div>`
+        : `<div class="frow"><span>${esc(t.title)}${t.unit_label ? `<br><span class="min">${t.unit_label}: <input class="u" type="number" min="0" max="900" inputmode="numeric" data-yunit="${i}" value="${t.units ?? ""}"></span>` : ""}</span><input type="number" min="0" max="900" inputmode="numeric" data-yrow="${i}" value="${t.min}"></div>`;
+const tRow = (t, i) => t.real && t.typable
+        // 21 Dec 2026 (Youssef): a review deck's real minutes, typed here, win over Anki's time; blank keeps Anki's
+        ? `<div class="frow"><span>${esc(t.title)}<br><span class="min">from Anki: ${t.units} cards in ${t.min} min · type your own minutes if it took longer</span></span><input type="number" min="0" max="900" inputmode="numeric" data-rtyped="${i}" placeholder="${t.min}" value="${t.typed_min ?? ""}" title="Your minutes for this deck (blank = Anki's ${t.min} min)"></div>`
+        : t.real
+        ? `<div class="frow real"><span>${esc(t.title)}<br><span class="min">from Anki: ${t.units} cards</span></span><input type="number" readonly tabindex="-1" data-row="${i}" value="${t.min}" title="Anki's own time; put any correction in the note"></div>`
+        : `<div class="frow"><span>${esc(t.title)}${t.unit_label ? `<br><span class="min">${t.unit_label}: <input class="u" type="number" min="0" max="900" inputmode="numeric" data-unit="${i}" value="${t.units ?? ""}"></span>` : ""}</span><input type="number" min="0" max="900" inputmode="numeric" data-row="${i}" value="${t.min}"></div>`;
+function xanPart(f, yest, rows, line){
+  const mine = rows.map((t, i) => isXan(t) ? line(t, i).replace(" · type your own minutes if it took longer", "") : "").join("");
+  const old = f.anki_at && (!yest || f.yesterday_missing) ? `<div class="dd"><b>Sync Anki first:</b> ${esc(P)}'s numbers are from ${esc(f.anki_at)}. Open that profile and sync, and the lines below fill in.</div>` : "";
+  return !mine && !old ? "" : `<div class="xtra" id="dlxan"><b>Extra in Anki</b>${old}${mine ? `<div class="dd">Cards that were on no task, already in your total. Type your own minutes only if a deck took longer.</div>${mine}` : ""}</div>`;
+}
 function extraPart(f){
   const q = f.uwq || {options: [{v: "", t: "UWorld"}], days: [], rate: 3}, ask = q.ask, mine = FORM.xr.filter(r => r.home === FORM.day);
   const days = [FORM.day, ...q.days.filter(k => k !== FORM.day)];
