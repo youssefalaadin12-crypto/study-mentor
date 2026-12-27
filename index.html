@@ -1523,6 +1523,7 @@ $("sync").onclick = async () => {
   SYNCING = true; b.classList.add("on"); b.disabled = true; lb.textContent = ONLINE ? "Asking the PC…" : "Syncing…";
   try {
     if (!ONLINE){
+      if (CUR && !CUR.live) toast(`If the other profile is open and nobody is using Anki, it switches to ${p}, syncs and switches back. That takes about a minute, so leave Anki alone until it's done.`, "good");
       const r = await post("/api/sync", {p});
       toast(r.text, r.ok ? "good" : "warn"); SIG = null; await load();
     } else {
