@@ -38,7 +38,8 @@ a{color:var(--u)} b{font-weight:700}
 .exam{color:var(--mut);font-weight:600;font-size:14px;white-space:nowrap}
 /* page */
 .head{padding:14px 0 16px;display:flex;justify-content:space-between;align-items:center;gap:14px} .banner{min-width:0}
-.syn{flex:none;display:grid;justify-items:center;gap:4px} .syn small{color:var(--mut);font-size:12.5px;min-height:1.3em} #sync{display:flex;align-items:center;gap:8px} #sync svg{width:17px;height:17px} #sync.on svg{animation:spin 1s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
+.syn{flex:none;display:grid;justify-items:center;gap:4px} .syn small{color:var(--mut);font-size:12.5px;min-height:1.3em} .syn small{text-align:center} .lk{border:0;background:none;color:var(--acc);font:inherit;font-weight:600;padding:4px 0 4px 8px} .lk:disabled{opacity:.5}
+#sync{display:flex;align-items:center;gap:8px} #sync svg{width:17px;height:17px} #sync.on svg{animation:spin 1s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
 #banner{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.2;text-wrap:balance} #college{color:var(--mut);margin-top:3px}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
 main,aside{min-width:0} aside{display:grid;gap:14px} #load,#prog{display:grid;gap:14px} #load:empty,#prog:empty{display:none}
@@ -168,7 +169,7 @@ input[type=number],textarea{background:var(--sf2);border:1px solid var(--ln);bor
 @media (max-width:760px){
  .app{padding:0 16px 96px} .side{padding:10px 0;justify-content:space-between} .brand span:last-child{font-size:15px} #banner{font-size:25px} .head{padding:6px 0 14px}
  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;background:var(--sf);border-top:1px solid var(--ln);display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom))} .tabs button{padding:11px 2px;font-size:13px}
- #sync{padding:9px 12px;font-size:14px}
+ #sync{padding:9px 12px;font-size:14px} #synat{display:block} .lk{padding:4px 0}
  .hero{padding:18px} .hero .hl{font-size:28px} .hero.rg{gap:12px} .ring{width:96px;height:96px} .ring b{font-size:21px} .ring small{font-size:12px} .now{grid-template-columns:minmax(0,1fr);gap:13px;padding:16px} .now .nb .btn{flex:1}
  .task.row{gap:10px;padding:11px 8px 11px 13px;grid-template-columns:28px minmax(0,1fr) auto 32px} .card,.mo{padding:15px} .wkd b{font-size:16px} #toast{bottom:84px} .how{margin-left:0} .sh h2{font-size:16px}}
 .yfull>summary{color:var(--acc);font-weight:600;font-size:14px;padding:6px 0}
@@ -187,7 +188,7 @@ input[type=number],textarea{background:var(--sf2);border:1px solid var(--ln);bor
   </div>
  </div>
  <div class="head"><div class="banner"><div class="n" id="banner"></div><div class="c" id="college"></div></div>
-  <div class="syn"><button class="btn ghost" id="sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4l1.7-2M20 20v-5h-5"/></svg><span>Sync with Anki</span></button><small id="synat"></small></div></div>
+  <div class="syn"><button class="btn ghost" id="sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4l1.7-2M20 20v-5h-5"/></svg><span>Update from Anki</span></button><small><span id="synat"></span><button class="lk" id="synph" title="Runs Anki's own sync first, so reviews done on a phone or iPad come in. If the other profile is open and nobody is using Anki, it switches and comes back.">Get phone reviews</button></small></div></div>
  <div class="layout">
   <main>
    <div id="err"></div>
@@ -679,7 +680,7 @@ function progressView(v){
 }
 function foot(v){
   const checked = clock(new Date());
-  $("synat").textContent = F.at ? `Read ${F.otherDay ? dshort(F.snapDay) + ", " : ""}${F.at}` : "";
+  $("synat").textContent = F.at ? `Updated ${F.otherDay ? dshort(F.snapDay) + ", " : ""}${F.at}` : "";
   if (ONLINE){
     $("foot").textContent = `${v.offline ? "Offline" : "Online"} · written ${v.onlineGen || "?"} · checked ${checked}`;
     $("pend").innerHTML = v.pending ? `<div class="note">${v.pending} ${v.pending === 1 ? "tap waits" : "taps wait"} to upload${v.uploadErr ? ` (${esc(v.uploadErr)})` : ""}.</div>` : "";
@@ -1514,20 +1515,21 @@ window.addEventListener("online", async () => {
   try { await flushEvents(); if (n) toast(`Back online: ${n} saved ${n === 1 ? "tap" : "taps"} uploaded.`, "warn"); } catch(e) {}
   load();
 });
-// ---------- "Sync with Anki" · 27 Dec 2026: Anki's own sync, then a fresh reading. On the phone copy the press goes to
+// ---------- "Update from Anki" · 28 Dec 2026: only reads the open profile, a few seconds. "Get phone reviews" runs
+// Anki's own sync first (27 Dec 2026). On the phone copy the press goes to
 // the PC the same way as a tick; the PC picks it up within about 2 minutes.
 let SYNCING = false;
-$("sync").onclick = async () => {
+async function pullAnki(phone){
   if (SYNCING) return;
   const b = $("sync"), lb = b.querySelector("span"), p = P;
-  SYNCING = true; b.classList.add("on"); b.disabled = true; lb.textContent = ONLINE ? "Asking the PC…" : "Syncing…";
+  SYNCING = true; b.classList.add("on"); b.disabled = $("synph").disabled = true; lb.textContent = ONLINE ? "Asking the PC…" : phone ? "Syncing…" : "Updating…";
   try {
     if (!ONLINE){
-      if (CUR && !CUR.live) toast(`If the other profile is open and nobody is using Anki, it switches to ${p}, syncs and switches back. That takes a minute or two, so leave Anki alone until it's done.`, "good");
-      const r = await post("/api/sync", {p});
+      if (phone && CUR && !CUR.live) toast(`If the other profile is open and nobody is using Anki, it switches to ${p}, syncs and switches back. That takes a minute or two, so leave Anki alone until it's done.`, "good");
+      const r = await post("/api/sync", {p, phone});
       toast(r.text, r.ok ? "good" : "warn"); SIG = null; await load();
     } else {
-      const r = await onlineEvent({type: "sync", p, date: (CUR && CUR.day) || studyDay(new Date()), id: "sync"});
+      const r = await onlineEvent({type: "sync", p, date: (CUR && CUR.day) || studyDay(new Date()), id: phone ? "sync" : "pull"});
       if (!r.uploaded){ toast(r.why, "warn"); return; }
       const eid = r.eid, until = Date.now() + 5 * 6e4;
       toast("Sent to the PC. The new numbers usually come within 2 to 3 minutes.", "good");
@@ -1539,9 +1541,10 @@ $("sync").onclick = async () => {
       }
       toast("The PC hasn't answered. It may be off or asleep.", "warn");
     }
-  } catch(e) { toast(`Couldn't sync. ${e.message}`, "bad"); }
-  finally { SYNCING = false; b.classList.remove("on"); b.disabled = false; lb.textContent = "Sync with Anki"; }
-};
+  } catch(e) { toast(`Couldn't update. ${e.message}`, "bad"); }
+  finally { SYNCING = false; b.classList.remove("on"); b.disabled = $("synph").disabled = false; lb.textContent = "Update from Anki"; }
+}
+$("sync").onclick = () => pullAnki(false); $("synph").onclick = () => pullAnki(true);
 paint(); load();
 // refresh every minute, but not while a tap is saving (it used to repaint the old state over a fresh tick),
 // and right away when the phone/tab comes back to the page
