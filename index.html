@@ -49,6 +49,10 @@ main,aside{min-width:0} aside{display:grid;gap:14px} #load,#prog{display:grid;ga
 /* 27 Dec 2026: what to read on each First Aid page */
 .fp{display:flex;gap:10px;align-items:baseline;margin-top:7px} .fp .pn{color:var(--tx);min-width:42px;flex:none}
 .fp ul{margin:0;padding-left:16px;min-width:0} .fp li{margin:0 0 2px} .fp li::marker{color:var(--acc)} .fp li b{color:var(--tx)}
+.fl{display:flex;flex-wrap:wrap;gap:3px 14px;align-items:baseline;margin-top:4px} .fl b,.how b{color:var(--tx)}
+.fa{display:flex;gap:8px} .fa::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--gc,var(--acc));margin-top:.55em} .ft .wp{margin-left:3px}
+.fl .wp{white-space:nowrap;color:var(--gc);background:color-mix(in srgb,var(--gc) 15%,transparent)}
+kbd{font:inherit;font-size:12px;font-weight:700;color:var(--tx);background:var(--sf2);border:1px solid var(--ln);border-radius:6px;padding:1px 6px}
 .wp{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 details>summary{cursor:pointer;list-style:none} details>summary::-webkit-details-marker{display:none}
 /* hero */
@@ -69,7 +73,7 @@ details>summary{cursor:pointer;list-style:none} details>summary::-webkit-details
 .now .nl{color:var(--gc,var(--acc));font-weight:700;font-size:14px} .now .nt{font-size:20px;font-weight:700;line-height:1.3;margin:1px 0 3px;text-wrap:balance}
 .now .nb{display:flex;gap:8px} .now .btn{background:var(--gc,var(--acc));color:var(--bg)} .now .btn.ghost{background:none;color:var(--tx)}
 /* groups + rows */
-.sec{margin-top:24px;--gc:var(--mut)} .g-new{--gc:var(--c)} .g-bb,.g-u{--gc:var(--u)} .g-left,.g-miss{--gc:var(--acc)} .g-c,.g-revision{--gc:var(--c)} .g-body{--gc:var(--ok)} .g-end{--gc:var(--mut)}
+.sec{margin-top:24px;--gc:var(--mut)} .g-new{--gc:var(--c)} .g-bb,.g-u{--gc:var(--u)} .g-left,.g-miss{--gc:var(--acc)} .g-c,.g-revision{--gc:var(--c)} .g-body{--gc:var(--ok)} .g-end{--gc:var(--u)}
 .sh{display:flex;align-items:baseline;gap:10px;margin-bottom:8px} .sh h2{margin:0;font-size:17px;font-weight:700;line-height:1.35;text-wrap:balance} .sh h2::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--gc);margin-right:9px}
 .sh .sr{margin-left:auto;color:var(--mut);font-size:14px;white-space:nowrap} .how{color:var(--mut);font-size:13.5px;margin:-3px 0 9px 18px}
 .rows{background:var(--sf);border:1px solid var(--ln);border-radius:14px;overflow:hidden;box-shadow:var(--sh)}
@@ -539,6 +543,8 @@ function render(v){
   }
   const pct = wMin ? Math.min(100, Math.round(100 * dMin / wMin)) : 0;
   const n = open[0];   // "next": the first task neither done nor moved
+  // Anki's day not started yet (his day start set late): kept once per list, not on every row
+  for (const t of v.tasks) t.detail = (t.detail || "").replace(/ · Anki's day starts at (\d+:00)$/, (m, h) => { t.day_from = h; return ""; });
   const x = {pv, pct, doneN, n, all: real.length, left: open.reduce((a, t) => a + (t.mins || 0), 0), over: v.total_min - v.hours * 60};
 
   const asks = pv || ONLINE ? "" : noteCard(v, "ask");
@@ -578,21 +584,46 @@ const tickBtn = (t, i, pv) => { const tip = t.done ? "Done (tap to undo)" : t.un
   return pv ? `<span class="ck" style="opacity:.35"></span>` : `<button class="ck" data-act="tick" data-i="${i}" title="${tip}" aria-label="${tip}: ${esc(t.title)}">${t.done ? "✓" : t.unconfirmed ? "?" : ""}</button>`; };
 // 27 Dec 2026: what to read on each First Aid page, one line a page
 // (Youssef: a page read in full just says WHOLE PAGE in colour; the others list their topics as bullets, in bold)
+// 27 Dec 2026 (Youssef: "do the better designing for the rest of these planned tasks"): the grey line under a task as
+// short facts with a dot, what matters in bold, and what to press or pick in a coloured label. Same words, nothing dropped.
+const factLine = l => {
+  const pill = x => `<span class="wp">${x}</span>`, out = [];
+  for (const raw of String(l).split(" · ").flatMap(x => /^\d+ .+ \+ \d+ /.test(x) ? x.split(" + ") : [x])){
+    const x = esc(raw.trim()); let m;
+    if (!x) continue;
+    if (m = /^Create Test → (.+)$/.exec(x)) out.push(`<span class="ft">Create Test ${pill(m[1])}</span>`);
+    else if (m = /^Ctrl\+Shift\+T → (.+)$/.exec(x)) out.push(`<span class="ft"><kbd>Ctrl+Shift+T</kbd> → <b>${m[1]}</b></span>`);
+    else if (x === "Planned today") out.push(`<span class="ft">${pill("Planned today")}</span>`);
+    else {
+      const h = (m = /^untick (.+?)( \(.*\))?$/.exec(x)) ? `Untick <b>${m[1]}</b>${m[2] || ""}`
+        : x === "Tutor" ? "<b>Tutor</b> mode"
+        : (m = /^Anki shows (\d+) due, (.+)$/.exec(x)) ? `Anki shows <b>${m[1]}</b> due, ${m[2]}`
+        : (m = /^(\d+) done of today&#39;s (\d+)$/.exec(x)) ? `<b>${m[1]} of ${m[2]}</b> done`
+        : (m = /^([A-Za-z][^:→]{1,24}): (.+)$/.exec(x)) ? `${m[1]}: <b>${m[2]}</b>`
+        : (m = /^today&#39;s share (\d+)$/.exec(x)) ? `Today&#39;s share: <b>${m[1]}</b>`
+        : x.replace(/(^|, )(\d+)(?= )/g, "$1<b>$2</b>");
+      out.push(`<span class="fa"><span>${h.replace(/^[a-z]/, c => c.toUpperCase())}</span></span>`);
+    }
+  }
+  return out.length ? `<div class="fl">${out.join("")}</div>` : "";
+};
 const pageLines = s => String(s).split("\n").map(l => {
   const m = /^(p\.\d+): (.*)$/.exec(l);
-  if (!m) return `<div>${esc(l)}</div>`;
+  if (!m) return factLine(l);
   if (/ \(whole page\)$/.test(m[2])) return `<div class="fp"><b class="pn">${m[1]}</b><span class="wp">Whole page</span></div>`;
   return `<div class="fp"><b class="pn">${m[1]}</b><ul>${m[2].split("; ").map(x => {
     const n = /^(.+?) (\(.*\))$/.exec(x);
     return `<li><b>${esc(n ? n[1] : x)}</b>${n ? " " + esc(n[2]) : ""}</li>`; }).join("")}</ul></div>`;
 }).join("");
 function taskRow(t, i, o){
+  const uq = /^(UWorld .+?) · block (\d+ of \d+) · (\d+) Qs$/.exec(t.title || "");      // the block as a tag, its questions where cards stand
+  if (uq) o = {...o, title: `${esc(uq[1])}<span class="tag">Block ${uq[2]}</span>`};
   const cnt = o.cnt !== undefined ? o.cnt : t.count, mins = o.mins !== undefined ? o.mins : t.mins, done = o.done ?? t.done_n, tot = o.tot ?? t.total;
   const prog = !o.pv && !t.done && tot && done > 0 ? `<div class="bar" title="${done} of ${tot} done"><i style="width:${Math.min(100, 100 * done / tot)}%"></i></div>` : "";
   return `<div class="task row ${t.done ? "done" : ""} ${t.unconfirmed ? "unconf" : ""} ${t.skipped ? "skip" : ""}"${o.tip ? ` title="${esc(o.tip)}"` : ""}>${tickBtn(t, i, o.pv)}
     <div class="body"><div class="tt">${o.title}${t.pattern_first ? `<span class="tag hot" title="You often leave this kind of work for later, so it comes first today">First</span>` : ""}${!o.pv && t.carried && !t.done ? `<span class="tag hot" title="Left undone ${t.carried > 1 ? t.carried + " study days in a row" : "last time"}: first today">${t.carried > 1 ? "Left " + t.carried + "×" : "Left over"}</span>` : ""}</div>
       ${o.detail && !t.done ? `<div class="dd">${pageLines(o.detail)}</div>` : ""}${prog}${t.skipped ? `<div class="skipnote">Moved to catch-up</div>` : ""}</div>
-    <div class="meta">${t.done ? "" : `${cnt != null ? `<div class="cnt">${cnt} <small>${cnt === 1 ? "card" : "cards"}</small></div>` : ""}${mins >= .5 ? `<div class="min">~${hm(mins)}</div>` : ""}`}</div>
+    <div class="meta">${t.done ? "" : `${cnt != null ? `<div class="cnt">${cnt} <small>${cnt === 1 ? "card" : "cards"}</small></div>` : uq ? `<div class="cnt">${uq[3]} <small>${uq[3] === "1" ? "question" : "questions"}</small></div>` : ""}${mins >= .5 ? `<div class="min">~${hm(mins)}</div>` : ""}`}</div>
     ${o.pv || t.done ? "<span></span>" : `<button class="x" data-act="skip" data-i="${i}" title="${t.skipped ? "Undo: put it back" : "Couldn't do it: move it to catch-up"}" aria-label="${t.skipped ? "Put back" : "Move to catch-up"}: ${esc(t.title)}">${t.skipped ? "↶" : "↷"}</button>`}</div>`;
 }
 function heroCard(v, x){
@@ -621,7 +652,7 @@ function nextCard(v, t){
   const topic = /^(New topic|Carried over): /.test(t.group || "") ? nofa(t.group.replace(/^[^:]+: /, "")) : "";      // 24 Dec: "College deck" of which topic
   const i = v.tasks.indexOf(t), side = /^Reviews/.test(t.group || "") ? (revParts(t).side === "u" || revParts(t).a && !revParts(t).c ? "g-u" : "g-c") : gcls(t.group);
   return `<div class="task now ${side}"><div><div class="nl">Do this next</div><div class="nt">${topic && topic !== nofa(t.title) ? esc(topic) + ": " : ""}${esc(nofa(t.title).replace(/\s+·\s+(college|AnKing)$/i, (m, x) => side === "g-c" || side === "g-u" ? "" : m))}</div>
-    <div class="dd">${[t.count != null ? `${t.count} ${t.count === 1 ? "card" : "cards"}` : "", t.mins >= .5 ? "~" + hm(t.mins) : "", /^p\.\d/m.test(t.detail || "") ? "" : esc((t.detail || "").replace(/^Topic visit · /, "").replace(/( · |^)\d+ (cards?|due)(?= ·|$)/, ""))].filter(Boolean).join(" · ")}${/^p\.\d/m.test(t.detail || "") ? pageLines(t.detail) : ""}</div></div>
+    <div class="dd">${[t.count != null ? `<b>${t.count}</b> ${t.count === 1 ? "card" : "cards"}` : "", t.mins >= .5 ? `<b>~${hm(t.mins)}</b>` : ""].filter(Boolean).join(" · ")}${pageLines((t.detail || "").replace(/^Topic visit · /, "").replace(/( · |^)\d+ (cards?|due)(?= ·|$)/, ""))}</div></div>
     <div class="nb"><button class="btn" data-act="tick" data-i="${i}">Done</button><button class="btn ghost" data-act="skip" data-i="${i}" title="Moves it to catch-up">Not today</button></div></div>`;
 }
 // folded in the day, open in the evening and while the day before is still waiting for its form; a tap on it (or "Close
@@ -1095,7 +1126,7 @@ function revGroup(side, ents, ctx){
   const fs = revSum(fold);
   return `<section class="sec ${side === "c" ? "g-c" : "g-u"}"><div class="sh"><h2>${side === "c" ? (visits ? "College topic visits" : "College reviews") : "AnKing reviews"}</h2>
       <span class="sr">${pv ? `${S.left} cards planned` : ctx.old ? `${S.left} due on ${esc(dshort(F.snapDay))}, old numbers` : S.left ? `${S.left} cards, ~${hm(S.min)}` : "all clear ✓"}</span></div>
-    ${pv ? "" : `<div class="how">${visits ? `In Anki: Study Topics → Build makes one deck per topic${ctx.unf && !ctx.old ? `, plus ${ctx.unf} unfinished ${ctx.unf === 1 ? "card" : "cards"} from an earlier night in their own deck` : ""}` : side === "u" ? "In Anki: open the topic's AnKing deck → Rebuild" : ""}</div>`}
+    ${pv ? "" : `<div class="how">${visits ? `In Anki: <b>Study Topics → Build</b> makes one deck per topic${ctx.unf && !ctx.old ? `, plus ${ctx.unf} unfinished ${ctx.unf === 1 ? "card" : "cards"} from an earlier night in their own deck` : ""}` : side === "u" ? "In Anki: open the topic's AnKing deck → <b>Rebuild</b>" : ""}</div>`}
     <div class="rows">${pv || ctx.old ? "" : `<div class="sprog" role="img" aria-label="${S.pct}% done"><i style="width:${S.pct}%"></i></div>`}${main.map(row).join("")}
     ${sub("revsmall-" + side, `${fold.length} small decks · ${fs.left} cards, ~${hm(Math.max(1, fs.min))}`, fold)}
     ${sub(side === "c" ? "revdone" : "revdone-u", `${rest.length} ${rest.length === 1 ? "deck" : "decks"} with nothing left ✓`, rest)}</div></section>`;
@@ -1104,10 +1135,12 @@ function reviewSection(v, revs, ctx){
   // 19 Dec 2026 (Youssef: Saturday showed Friday's counts as today's): Anki numbers from an earlier day are labelled
   // as such, with no done bars, until Anki is read again
   const pv = ctx.pv, rl = v.review_load || {}; ctx.old = !pv && !!F.otherDay; ctx.unf = v.unfinished || 0;
+  const dh = (revs.find(([t]) => t.day_from) || [{}])[0].day_from;
+  const ad = dh ? `<div class="budget">Anki's own day starts at <b>${dh}</b>. Reviews before that still count for yesterday.</div>` : "";
   const {C, U} = revEntries(revs), min = revSum(C).min + revSum(U).min;
   // 21 Dec 2026 (review budget): when today's reviews run past what the plan gives them, say what can wait
   const wait = !pv && !ctx.old && rl.budget_min && min > rl.budget_min + 5 ? `<div class="budget">Reviews left take <b>~${hm(min)}</b> and today's plan gives them <b>${hm(rl.budget_min)}</b>. Go in order; the rest can wait for tomorrow. In Anki, set Review sort order to "Relative overdueness" so the cards left are the safest ones.</div>` : "";
-  return revGroup("c", C, ctx) + revGroup("u", U, ctx) + wait;
+  return ad + revGroup("c", C, ctx) + revGroup("u", U, ctx) + wait;
 }
 // small "College" / "USMLE" tag on the other tasks, when the task says which side it is
 function srcTag(t){ return ""; }
