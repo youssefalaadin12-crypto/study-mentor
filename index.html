@@ -572,12 +572,14 @@ function render(v){
 }
 const tickBtn = (t, i, pv) => { const tip = t.done ? "Done (tap to undo)" : t.unconfirmed ? "Anki showed this done in old numbers: tap to confirm" : "Mark done";
   return pv ? `<span class="ck" style="opacity:.35"></span>` : `<button class="ck" data-act="tick" data-i="${i}" title="${tip}" aria-label="${tip}: ${esc(t.title)}">${t.done ? "✓" : t.unconfirmed ? "?" : ""}</button>`; };
+// 27 Dec 2026: what to read on each First Aid page, one line a page
+const pageLines = s => esc(s).replace(/^(p\.\d+):/gm, "<b>$1</b>").replace(/\n/g, "<br>");
 function taskRow(t, i, o){
   const cnt = o.cnt !== undefined ? o.cnt : t.count, mins = o.mins !== undefined ? o.mins : t.mins, done = o.done ?? t.done_n, tot = o.tot ?? t.total;
   const prog = !o.pv && !t.done && tot && done > 0 ? `<div class="bar" title="${done} of ${tot} done"><i style="width:${Math.min(100, 100 * done / tot)}%"></i></div>` : "";
   return `<div class="task row ${t.done ? "done" : ""} ${t.unconfirmed ? "unconf" : ""} ${t.skipped ? "skip" : ""}"${o.tip ? ` title="${esc(o.tip)}"` : ""}>${tickBtn(t, i, o.pv)}
     <div class="body"><div class="tt">${o.title}${t.pattern_first ? `<span class="tag hot" title="You often leave this kind of work for later, so it comes first today">First</span>` : ""}${!o.pv && t.carried && !t.done ? `<span class="tag hot" title="Left undone ${t.carried > 1 ? t.carried + " study days in a row" : "last time"}: first today">${t.carried > 1 ? "Left " + t.carried + "×" : "Left over"}</span>` : ""}</div>
-      ${o.detail && !t.done ? `<div class="dd">${esc(o.detail)}</div>` : ""}${prog}${t.skipped ? `<div class="skipnote">Moved to catch-up</div>` : ""}</div>
+      ${o.detail && !t.done ? `<div class="dd">${pageLines(o.detail)}</div>` : ""}${prog}${t.skipped ? `<div class="skipnote">Moved to catch-up</div>` : ""}</div>
     <div class="meta">${t.done ? "" : `${cnt != null ? `<div class="cnt">${cnt} <small>${cnt === 1 ? "card" : "cards"}</small></div>` : ""}${mins >= .5 ? `<div class="min">~${hm(mins)}</div>` : ""}`}</div>
     ${o.pv || t.done ? "<span></span>" : `<button class="x" data-act="skip" data-i="${i}" title="${t.skipped ? "Undo: put it back" : "Couldn't do it: move it to catch-up"}" aria-label="${t.skipped ? "Put back" : "Move to catch-up"}: ${esc(t.title)}">${t.skipped ? "↶" : "↷"}</button>`}</div>`;
 }
@@ -607,7 +609,7 @@ function nextCard(v, t){
   const topic = /^(New topic|Carried over): /.test(t.group || "") ? nofa(t.group.replace(/^[^:]+: /, "")) : "";      // 24 Dec: "College deck" of which topic
   const i = v.tasks.indexOf(t), side = /^Reviews/.test(t.group || "") ? (revParts(t).side === "u" || revParts(t).a && !revParts(t).c ? "g-u" : "g-c") : gcls(t.group);
   return `<div class="task now ${side}"><div><div class="nl">Do this next</div><div class="nt">${topic && topic !== nofa(t.title) ? esc(topic) + ": " : ""}${esc(nofa(t.title).replace(/\s+·\s+(college|AnKing)$/i, (m, x) => side === "g-c" || side === "g-u" ? "" : m))}</div>
-    <div class="dd">${[t.count != null ? `${t.count} ${t.count === 1 ? "card" : "cards"}` : "", t.mins >= .5 ? "~" + hm(t.mins) : "", esc((t.detail || "").replace(/^Topic visit · /, "").replace(/( · |^)\d+ (cards?|due)(?= ·|$)/, ""))].filter(Boolean).join(" · ")}</div></div>
+    <div class="dd">${[t.count != null ? `${t.count} ${t.count === 1 ? "card" : "cards"}` : "", t.mins >= .5 ? "~" + hm(t.mins) : "", /^p\.\d/m.test(t.detail || "") ? "" : esc((t.detail || "").replace(/^Topic visit · /, "").replace(/( · |^)\d+ (cards?|due)(?= ·|$)/, ""))].filter(Boolean).join(" · ")}${/^p\.\d/m.test(t.detail || "") ? `<br>${pageLines(t.detail)}` : ""}</div></div>
     <div class="nb"><button class="btn" data-act="tick" data-i="${i}">Done</button><button class="btn ghost" data-act="skip" data-i="${i}" title="Moves it to catch-up">Not today</button></div></div>`;
 }
 // folded in the day, open in the evening and while the day before is still waiting for its form; a tap on it (or "Close
