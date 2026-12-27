@@ -46,6 +46,10 @@ main,aside{min-width:0} aside{display:grid;gap:14px} #load,#prog{display:grid;ga
 .err{color:var(--bad);border:1px solid var(--bad)} .note b{color:var(--tx)}
 .bar{height:7px;border-radius:9px;background:var(--sf2);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--gc,var(--acc))}
 .dd,.hint,.sub,.min,.gn{color:var(--mut);font-size:13.5px} .min{font-size:13px}
+/* 27 Dec 2026: what to read on each First Aid page */
+.fp{display:flex;gap:10px;align-items:baseline;margin-top:7px} .fp .pn{color:var(--tx);min-width:42px;flex:none}
+.fp ul{margin:0;padding-left:16px;min-width:0} .fp li{margin:0 0 2px} .fp li::marker{color:var(--acc)} .fp li b{color:var(--tx)}
+.wp{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 details>summary{cursor:pointer;list-style:none} details>summary::-webkit-details-marker{display:none}
 /* hero */
 .hero{background:var(--hero);border:1px solid var(--ln);border-radius:18px;padding:22px 24px;margin-bottom:18px}
@@ -573,7 +577,15 @@ function render(v){
 const tickBtn = (t, i, pv) => { const tip = t.done ? "Done (tap to undo)" : t.unconfirmed ? "Anki showed this done in old numbers: tap to confirm" : "Mark done";
   return pv ? `<span class="ck" style="opacity:.35"></span>` : `<button class="ck" data-act="tick" data-i="${i}" title="${tip}" aria-label="${tip}: ${esc(t.title)}">${t.done ? "✓" : t.unconfirmed ? "?" : ""}</button>`; };
 // 27 Dec 2026: what to read on each First Aid page, one line a page
-const pageLines = s => esc(s).replace(/^(p\.\d+):/gm, "<b>$1</b>").replace(/\n/g, "<br>");
+// (Youssef: a page read in full just says WHOLE PAGE in colour; the others list their topics as bullets, in bold)
+const pageLines = s => String(s).split("\n").map(l => {
+  const m = /^(p\.\d+): (.*)$/.exec(l);
+  if (!m) return `<div>${esc(l)}</div>`;
+  if (/ \(whole page\)$/.test(m[2])) return `<div class="fp"><b class="pn">${m[1]}</b><span class="wp">Whole page</span></div>`;
+  return `<div class="fp"><b class="pn">${m[1]}</b><ul>${m[2].split("; ").map(x => {
+    const n = /^(.+?) (\(.*\))$/.exec(x);
+    return `<li><b>${esc(n ? n[1] : x)}</b>${n ? " " + esc(n[2]) : ""}</li>`; }).join("")}</ul></div>`;
+}).join("");
 function taskRow(t, i, o){
   const cnt = o.cnt !== undefined ? o.cnt : t.count, mins = o.mins !== undefined ? o.mins : t.mins, done = o.done ?? t.done_n, tot = o.tot ?? t.total;
   const prog = !o.pv && !t.done && tot && done > 0 ? `<div class="bar" title="${done} of ${tot} done"><i style="width:${Math.min(100, 100 * done / tot)}%"></i></div>` : "";
@@ -609,7 +621,7 @@ function nextCard(v, t){
   const topic = /^(New topic|Carried over): /.test(t.group || "") ? nofa(t.group.replace(/^[^:]+: /, "")) : "";      // 24 Dec: "College deck" of which topic
   const i = v.tasks.indexOf(t), side = /^Reviews/.test(t.group || "") ? (revParts(t).side === "u" || revParts(t).a && !revParts(t).c ? "g-u" : "g-c") : gcls(t.group);
   return `<div class="task now ${side}"><div><div class="nl">Do this next</div><div class="nt">${topic && topic !== nofa(t.title) ? esc(topic) + ": " : ""}${esc(nofa(t.title).replace(/\s+·\s+(college|AnKing)$/i, (m, x) => side === "g-c" || side === "g-u" ? "" : m))}</div>
-    <div class="dd">${[t.count != null ? `${t.count} ${t.count === 1 ? "card" : "cards"}` : "", t.mins >= .5 ? "~" + hm(t.mins) : "", /^p\.\d/m.test(t.detail || "") ? "" : esc((t.detail || "").replace(/^Topic visit · /, "").replace(/( · |^)\d+ (cards?|due)(?= ·|$)/, ""))].filter(Boolean).join(" · ")}${/^p\.\d/m.test(t.detail || "") ? `<br>${pageLines(t.detail)}` : ""}</div></div>
+    <div class="dd">${[t.count != null ? `${t.count} ${t.count === 1 ? "card" : "cards"}` : "", t.mins >= .5 ? "~" + hm(t.mins) : "", /^p\.\d/m.test(t.detail || "") ? "" : esc((t.detail || "").replace(/^Topic visit · /, "").replace(/( · |^)\d+ (cards?|due)(?= ·|$)/, ""))].filter(Boolean).join(" · ")}${/^p\.\d/m.test(t.detail || "") ? pageLines(t.detail) : ""}</div></div>
     <div class="nb"><button class="btn" data-act="tick" data-i="${i}">Done</button><button class="btn ghost" data-act="skip" data-i="${i}" title="Moves it to catch-up">Not today</button></div></div>`;
 }
 // folded in the day, open in the evening and while the day before is still waiting for its form; a tap on it (or "Close
