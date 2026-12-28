@@ -562,10 +562,11 @@ function render(v){
   const pct = wMin ? Math.min(100, Math.round(100 * dMin / wMin)) : 0;
   // "next": the first task neither done nor moved. 28 Dec 2026 (course day, 55 min too long): on a day well over the usual
   // length the leftover UWorld cards come last, after the visits, new topics and UWorld blocks: they can wait for tomorrow
-  const n = (v.total_min - v.hours * 60 > 20 && open.find(t => !/^uwl:/.test(t.id))) || open[0];
+  const over = v.total_min + (pv ? 0 : (v.cap && v.cap.today) || 0) - v.hours * 60;      // the list holds only what is left: add what is studied
+  const n = (over > 20 && open.find(t => !/^uwl:/.test(t.id))) || open[0];
   // Anki's day not started yet (his day start set late): kept once per list, not on every row
   for (const t of v.tasks) t.detail = (t.detail || "").replace(/ · Anki's day starts at (\d+:00)$/, (m, h) => { t.day_from = h; return ""; });
-  const x = {pv, pct, doneN, n, all: real.length, left: open.reduce((a, t) => a + (t.mins || 0), 0), over: v.total_min - v.hours * 60};
+  const x = {pv, pct, doneN, n, all: real.length, left: open.reduce((a, t) => a + (t.mins || 0), 0), over};
 
   const asks = pv || ONLINE ? "" : noteCard(v, "ask");
   let html = heroCard(v, x) + asks + (pv ? "" : n ? nextCard(v, n) : moreCard(v));
@@ -659,7 +660,7 @@ function heroCard(v, x){
   if (x.pv) return `<div class="hero"><div class="hl">~${hm(v.total_min)} planned</div><div class="hs">${v.tasks.length} tasks. The real list is made that morning, so it can still change.</div></div>`;
   return `<div class="hero rg"><div><div class="hl">${!x.n ? "All done for today 🎉" : x.left >= 1 ? `~${hm(x.left)} left` : "Almost done"}</div>
     <div class="hs"><b>${x.doneN} of ${x.all}</b> tasks done${v.cap ? `, <b>${hm(v.cap.today)}</b> studied` : ""}</div>
-    <div class="hf"><button class="btn ghost" data-night="1">Close the day</button>${x.over > 20 ? `<span class="warn">${hm(x.over)} over your usual day, go in order</span>` : ""}</div></div>${ring(x.pct, !x.n)}</div>`;
+    <div class="hf"><button class="btn ghost" data-night="1">Close the day</button>${x.over > 20 && x.n ? `<span class="warn">${hm(x.over)} over your usual day, go in order</span>` : ""}</div></div>${ring(x.pct, !x.n)}</div>`;
 }
 // it starts where it stood and moves to the new share, so a tick is seen; a quiet refresh doesn't move it
 let RING = {};
