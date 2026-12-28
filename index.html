@@ -54,6 +54,8 @@ main,aside{min-width:0} aside{display:grid;gap:14px} #load,#prog{display:grid;ga
 .fp ul{margin:0;padding-left:16px;min-width:0} .fp li{margin:0 0 2px} .fp li::marker{color:var(--acc)} .fp li b{color:var(--tx)}
 .fl{display:flex;flex-wrap:wrap;gap:3px 14px;align-items:baseline;margin-top:4px} .fl b,.how b{color:var(--tx)}
 .fa{display:flex;gap:8px} .fa::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--gc,var(--acc));margin-top:.55em} .ft .wp{margin-left:3px}
+.mc{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px} .mc span{display:inline-flex;align-items:center;gap:7px;padding:3px 4px 3px 10px;border-radius:9px;font-size:13px;line-height:1.45;color:var(--tx);background:var(--sf2)}
+.mc b{min-width:22px;padding:0 6px;border-radius:7px;text-align:center;color:var(--gc);background:color-mix(in srgb,var(--gc) 16%,transparent)}
 .fl .wp{white-space:nowrap;color:var(--gc);background:color-mix(in srgb,var(--gc) 15%,transparent)}
 kbd{font:inherit;font-size:12px;font-weight:700;color:var(--tx);background:var(--sf2);border:1px solid var(--ln);border-radius:6px;padding:1px 6px}
 .wp{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
@@ -594,7 +596,13 @@ const tickBtn = (t, i, pv) => { const tip = t.done ? "Done (tap to undo)" : t.un
 // (Youssef: a page read in full just says WHOLE PAGE in colour; the others list their topics as bullets, in bold)
 // 27 Dec 2026 (Youssef: "do the better designing for the rest of these planned tasks"): the grey line under a task as
 // short facts with a dot, what matters in bold, and what to press or pick in a coloured label. Same words, nothing dropped.
+// 28 Dec 2026 (Youssef: "better designing ... no compacted or too much plain text"): the missed cards' row: the nights as a
+// tag beside the title, then one label per topic with its number of cards
+const missedOn = d => /^Missed on (.+?) · (.+)$/.exec(d || "");
+const missedTag = d => { const m = missedOn(d); return m ? `<span class="tag hi">Missed ${esc(m[1].replace(/ (\d+ )?[A-Z][a-z]{2}(?= and )/, " $1").replace("  ", " ").replace(" and ", " + "))}</span>` : ""; };
 const factLine = l => {
+  const ms = missedOn(l);
+  if (ms) return `<div class="mc">${ms[2].split(/(?<=\d), /).map(x => { const k = /^(.+) (\d+)$/.exec(x); return k ? `<span>${esc(k[1])}<b>${k[2]}</b></span>` : `<span>${esc(x)}</span>`; }).join("")}</div>`;
   const pill = x => `<span class="wp">${x}</span>`, out = [];
   for (const raw of String(l).split(" · ").flatMap(x => /^\d+ .+ \+ \d+ /.test(x) ? x.split(" + ") : [x])){
     const x = esc(raw.trim()); let m;
@@ -1125,7 +1133,7 @@ function revGroup(side, ents, ctx){
     const d = e.t.detail || "", tier = /^Topic visit · (.+?) yield/.exec(d);
     // the "where in Anki" part is said once, above the rows; anything else in the line stays
     const more = d.replace(/^Topic visit · .+? yield( · \d+ cards?)?( · Study Topics → College visit)?/, "").replace(/^AnKing topic deck → Rebuild( · \d+ due)?/, "").replace(/ · left undone last time/, "").replace(/^\s*·\s*/, "");
-    return taskRow(e.t, e.i, {pv, n: ctx.n, title: esc(name(e)) + (tier ? `<span class="tag hi">${esc(tier[1])} yield</span>` : ""), detail: more + (e.other ? `${more ? " · " : ""}${e.other} ${side === "c" ? "AnKing" : "college"} in the same deck` : ""),
+    return taskRow(e.t, e.i, {pv, n: ctx.n, title: esc(missedOn(d) ? "Second look" : name(e)) + (tier ? `<span class="tag hi">${esc(tier[1])} yield</span>` : missedTag(d)), detail: more + (e.other ? `${more ? " · " : ""}${e.other} ${side === "c" ? "AnKing" : "college"} in the same deck` : ""),
       cnt: revLeft(e) || null, mins: e.min, done: e.done || 0, tot: revLeft(e) + (e.done || 0), tip: d});
   };
   // small AnKing decks (under 3 minutes, not started late) fold into one line; Anki ticks them by itself
