@@ -265,13 +265,13 @@ function remember(day, id, done){
   const keep = Object.entries(all).sort((a, b) => b[1].ts - a[1].ts).slice(0, 300);
   try { localStorage.setItem("mentor_ticks", JSON.stringify(Object.fromEntries(keep))); } catch(e) {}
 }
-// Anki said "done" but the numbers aren't live -> show it as "looks done, tap to confirm", never as done
+// Anki said "done" but the numbers are from another study day (28 Dec 2026: not merely old: finished today stays finished) -> show it as "looks done, tap to confirm", never as done
 function normalize(v){
   const mine = myTicks();
   for (const t of v.tasks || []){
     if (t.unconfirmed) { t.done = false; continue; }   // new server already decided
     const m = mine[`${P}|${v.day}|${t.id}`];
-    if (F.stale && t.auto && t.done && t.ticked !== true && !(t.ticked === undefined && m && m.done)) {
+    if (F.otherDay && t.auto && t.done && t.ticked !== true && !(t.ticked === undefined && m && m.done)) {
       t.done = false; t.unconfirmed = true;
     }
   }
@@ -507,7 +507,8 @@ function staleCard(v){
   if (!F.stale) return "";
   const oldCopy = ONLINE && v.stale === false && !F.otherDay && F.genAge > STALE_AFTER_MIN;
   const unconf = (v.tasks || []).some(t => t.unconfirmed);
-  return `<div class="note">⏸ ${oldCopy ? `Online copy not updated since ${esc(F.genAt)}.`
+  const past = oldCopy && v.day && v.day !== studyDay(new Date());      // the PC was off all night: this is still the old list
+  return `<div class="note">⏸ ${oldCopy ? `${past ? `This is still ${esc(dshort(v.day))}'s list. ` : ""}The PC hasn't sent anything since ${esc(F.genAt)} (asleep or offline). Your ticks here are saved, new card counts come when it's back.`
     : `Anki numbers from ${F.otherDay ? esc(dshort(F.snapDay)) + ", " : ""}${esc(F.at)}. Open ${esc(P)}'s profile in Anki to update them.`}${unconf ? " Tap <b>?</b> on tasks you really finished." : ""}</div>`;
 }
 
@@ -563,7 +564,9 @@ function render(v){
   // "next": the first task neither done nor moved. 28 Dec 2026 (course day, 55 min too long): on a day well over the usual
   // length the leftover UWorld cards come last, after the visits, new topics and UWorld blocks: they can wait for tomorrow
   const over = v.total_min + (pv ? 0 : (v.cap && v.cap.today) || 0) - v.hours * 60;      // the list holds only what is left: add what is studied
-  const n = (over > 20 && open.find(t => !/^uwl:/.test(t.id))) || open[0];
+  // a task Anki shows with nothing left, or one only waiting for a confirming tap, is never the next thing to do
+  const todo = open.filter(t => !t.unconfirmed && !(t.auto && t.count === 0));
+  const n = (over > 20 && todo.find(t => !/^uwl:/.test(t.id))) || todo[0] || open[0];
   // Anki's day not started yet (his day start set late): kept once per list, not on every row
   for (const t of v.tasks) t.detail = (t.detail || "").replace(/ · Anki's day starts at (\d+:00)$/, (m, h) => { t.day_from = h; return ""; });
   const x = {pv, pct, doneN, n, all: real.length, left: open.reduce((a, t) => a + (t.mins || 0), 0), over};
