@@ -548,7 +548,9 @@ function render(v){
     } else { const m = t.mins || 2; wMin += m; if (t.done) dMin += m; }
   }
   const pct = wMin ? Math.min(100, Math.round(100 * dMin / wMin)) : 0;
-  const n = open[0];   // "next": the first task neither done nor moved
+  // "next": the first task neither done nor moved. 28 Dec 2026 (course day, 55 min too long): on a day well over the usual
+  // length the leftover UWorld cards come last, after the visits, new topics and UWorld blocks: they can wait for tomorrow
+  const n = (v.total_min - v.hours * 60 > 20 && open.find(t => !/^uwl:/.test(t.id))) || open[0];
   // Anki's day not started yet (his day start set late): kept once per list, not on every row
   for (const t of v.tasks) t.detail = (t.detail || "").replace(/ · Anki's day starts at (\d+:00)$/, (m, h) => { t.day_from = h; return ""; });
   const x = {pv, pct, doneN, n, all: real.length, left: open.reduce((a, t) => a + (t.mins || 0), 0), over: v.total_min - v.hours * 60};
