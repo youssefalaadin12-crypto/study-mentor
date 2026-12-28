@@ -56,6 +56,13 @@ main,aside{min-width:0} aside{display:grid;gap:14px} #load,#prog{display:grid;ga
 .fa{display:flex;gap:8px} .fa::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--gc,var(--acc));margin-top:.55em} .ft .wp{margin-left:3px}
 .mc{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px} .mc span{display:inline-flex;align-items:center;gap:7px;padding:3px 4px 3px 10px;border-radius:9px;font-size:13px;line-height:1.45;color:var(--tx);background:var(--sf2)}
 .mc b{min-width:22px;padding:0 6px;border-radius:7px;text-align:center;color:var(--gc);background:color-mix(in srgb,var(--gc) 16%,transparent)}
+.brief{margin-bottom:0} #list .brief{margin:14px 0} .bh{display:flex;justify-content:space-between;gap:10px} .bh span{color:var(--mut);font-size:13.5px}
+.bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .bt .tag{margin:0;padding:2px 9px} .mp{margin-top:16px} .mp h4{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--mut)} .mp h4 em{font-style:normal;float:right;font-weight:500}
+.ms summary{display:flex;align-items:center;gap:10px;min-height:38px;cursor:pointer;list-style:none} .ms summary::-webkit-details-marker{display:none} .ms summary b{flex:1;font-weight:600} .ms summary span{color:var(--mut);font-size:13.5px;white-space:nowrap}
+.ms i{font-style:normal;font-weight:700;font-size:13px;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;flex:none;color:var(--gc);background:color-mix(in srgb,var(--gc) 16%,transparent)} .ms.cur i{background:var(--gc);color:var(--bg)} .ms.ok b{color:var(--mut);font-weight:500}
+.mw{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 8px 34px} .mw span{padding:2px 9px;border-radius:8px;font-size:13px;background:var(--sf2)} .mw .ok{color:var(--mut)}
+.ml2{padding:8px 0 8px 12px;border-left:3px solid var(--ln);margin-top:6px;display:grid;gap:2px} .ml2 b{font-weight:600} .ml2 span{color:var(--mut);font-size:13.5px;line-height:1.45} .mp.w .ml2{border-color:var(--acc)} .mp.n .ml2{grid-template-columns:76px 1fr;gap:10px;border:0;padding:4px 0;margin:0;align-items:baseline} .mp.n .ml2 b{font-size:14px} .mp.n .ml2 span{color:var(--tx)}
+.bx{margin-top:14px;border-top:1px solid var(--ln);padding-top:10px} .bx summary{cursor:pointer;color:var(--mut);font-size:13.5px} .bx ul{margin:8px 0 0;padding-left:18px} .bx li{margin:0 0 6px;font-size:14px;line-height:1.5}
 .fl .wp{white-space:nowrap;color:var(--gc);background:color-mix(in srgb,var(--gc) 15%,transparent)}
 kbd{font:inherit;font-size:12px;font-weight:700;color:var(--tx);background:var(--sf2);border:1px solid var(--ln);border-radius:6px;padding:1px 6px}
 .wp{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
@@ -586,7 +593,10 @@ function render(v){
   if (pv){ $("prog").innerHTML = phaseLine(v); foot(v); return; }
   // evening check-in: folded by day, open from 6 PM and after midnight
   $("list").insertAdjacentHTML("beforeend", nightFold(v, !ONLINE || v.daylog_form ? daylogCard(v) : onlineFormCard(v)));
-  $("load").innerHTML = ONLINE ? "" : mentorCard(v);
+  // on a phone the side column comes after the whole list, so the note goes under "Do this next"
+  const narrow = matchMedia("(max-width:1000px)").matches, note = mentorCard(v);
+  $("load").innerHTML = narrow ? "" : note;
+  if (narrow && note){ const at = $("list").querySelector(".task.now") || $("list").querySelector(".hero"); if (at) at.insertAdjacentHTML("afterend", note); }
   $("prog").innerHTML = forecastLine(v) + phaseLine(v) + (ONLINE ? "" : noteCard(v, "done"));
   foot(v);
 }
@@ -811,7 +821,9 @@ const moreSum = (title, chips) => `<b>${title}</b><span class="mochips">${chips.
 function yData(v){
   const ci = v.checkin && v.checkin.profiles && v.checkin.profiles[P];
   const ciAge = v.checkin ? Math.round((new Date(v.day) - new Date(v.checkin.date)) / 864e5) : 9;
-  return ci && ciAge === 1 ? ci : null;
+  if (ci && ciAge === 1) return ci;
+  const L = v.brief && v.brief.last;      // 28 Dec 2026: right after the night closes too, before the daily check has run
+  return L ? {verdict: !L.left ? "" : L.left.length ? `${L.left.length} review ${L.left.length === 1 ? "deck" : "decks"} left over` : "Reviews done", studied_min: L.min, planned_h: L.planned ? Math.round(L.planned / 6) / 10 : null} : null;
 }
 const moHead = (ico, title, sub, right = "") => `<div class="v3h"><span class="ico ic-ph" aria-hidden="true">${ico}</span><div class="ht"><b>${title}</b>${sub ? `<span class="sub">${sub}</span>` : ""}</div>${right}</div>`;
 const pctPill = (p, good, show = true) => show ? `<span class="mpct ${good ? "ok" : ""}">${p}%</span>` : "";
@@ -1077,9 +1089,22 @@ function uwCheckCard(v){
     <ul class="ptl">${c.changed.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
 }
 function mentorCard(v){
-  const m = v.mentor; if (!m || !m.text) return "";
-  return `<div class="card msg"><details data-k="msg"${OPEN.has("msg") ? " open" : ""}><summary>From your mentor <span>${m.date ? esc(dshort(m.date)) : ""}</span></summary><p>${esc(m.text)}</p></details>
-    ${OPEN.has("msg") ? "" : `<p class="lead" data-msg="1">${esc(m.text)}</p><div class="more" data-msg="1" style="cursor:pointer">Read all</div>`}</div>`;
+  // 28 Dec 2026: made from the live list on every refresh (server day_brief), short lines; topic names one tap away
+  const b = v.brief, m = v.mentor; if (!b || b.day !== v.day) return "";
+  const cls = {"College visits": "g-c", "New topics": "g-c", "Step 1 reviews": "g-u", "Videos": "g-u", "UWorld": "g-u", "Leftover UWorld cards": "g-u"};
+  const L = b.last;
+  const done = b.steps.filter(s => s.done).length, cur = b.steps.find(s => !s.done);
+  const step = (s, i) => `<details class="ms ${cls[s.name] || "g-left"} ${s.done ? "ok" : s === cur ? "cur" : ""}" data-k="ms-${esc(s.name)}"${OPEN.has("ms-" + s.name) ? " open" : ""}><summary><i>${s.done ? "✓" : i + 1}</i><b>${esc(s.name)}</b><span>${s.done ? "done" : s.min >= 1 ? "~" + hm(s.min) : ""}</span></summary>
+    <div class="mw">${s.what.map(w => `<span class="${w.done ? "ok" : ""}">${w.done ? "✓ " : ""}${esc(nofa(w.t))}</span>`).join("")}</div></details>`;
+  const part = (t, c, xs) => xs.length ? `<div class="mp ${c}"><h4>${t}</h4>${xs.join("")}</div>` : "";
+  const line = (t, d) => `<div class="ml2"><b>${esc(nofa(t))}</b><span>${d}</span></div>`;
+  return `<div class="card brief"><div class="bh"><b>From your mentor</b><span>${esc(dshort(b.day))}</span></div>
+    <div class="bt">${b.label ? `<span class="tag hot">${esc(b.label)}${b.cut ? `, ${hm(b.cut)} shorter` : ""}</span>` : ""}${L ? `<span class="tag">${esc(L.wd)}: ${hm(L.min)}${!L.left ? "" : L.left.length ? `, ${L.left.length} left over` : ", reviews done ✓"}</span>` : ""}</div>
+    ${b.steps.length ? `<div class="mp"><h4>Your order today <em>${done} of ${b.steps.length}</em></h4>${b.steps.map(step).join("")}</div>` : ""}
+    ${part("Watch out for", "w", b.watch.map(x => line(x.t, esc(x.d))))}
+    ${part("Can wait", "", b.wait.map(x => line(x.t, `${esc(x.d)}${x.min ? `. Skipping saves ${hm(x.min)}` : ""}`)))}
+    ${part("Coming up", "n", b.next.map(x => line(x.when, esc(x.what.map(nofa).join(" · ")))))}
+    ${m && m.text && !ONLINE ? `<details class="bx" data-k="msg"${OPEN.has("msg") ? " open" : ""}><summary>More about last night</summary><ul>${m.text.split(/\n+/).map(x => x.replace(/^[-•]\s*/, "").trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}</div>`;
 }
 // ---------- v3 · 19 Dec 2026 (Youssef: "more colours, more gradients, more progress bars, separate USMLE and
 // college", and the side panel "too much text"). Display only: same fields, same ids and hooks, no planning logic.
