@@ -1119,7 +1119,7 @@ function revSum(ents){
 function revGroup(side, ents, ctx){
   if (!ents.length) return "";
   const S = revSum(ents), pv = ctx.pv, open = ents.filter(revLive), rest = ents.filter(e => !revLive(e));
-  const visits = side === "c" && ents.some(e => /^Topic visit/.test(e.t.detail || ""));
+  const visits = side === "c" && ents.some(e => /^(Topic visit|Missed on)/.test(e.t.detail || ""));
   const name = e => nofa((e.t.title || "").replace(/^Review\s+/i, "").replace(/\s+·\s+(college|AnKing)$/i, ""));
   const row = e => {
     const d = e.t.detail || "", tier = /^Topic visit · (.+?) yield/.exec(d);
