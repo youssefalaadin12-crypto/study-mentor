@@ -545,11 +545,14 @@ function render(v){
   // the bar = share of today's WORK done (6 Dec 2026): every card reviewed moves it, not only whole ticked tasks
   const open = v.tasks.filter(t => !t.done && !t.skipped);
   // decks that never had a card today aren't work: they don't count as done tasks
-  const idle = t => /^Reviews/.test(t.group || "") && t.done && t.ticked !== true && !t.count && !t.done_n;
+  const idle = t => /^Reviews/.test(t.group || "") && t.done && t.ticked !== true && !t.count && !t.done_n && !t.real_n;
   const real = v.tasks.filter(t => !idle(t)), doneN = real.filter(t => t.done).length;
   let wMin = 0, dMin = 0;
   for (const t of real){
     if (t.skipped) continue;
+    // 28 Dec 2026 (Youssef: four visits done, 1 h 17 min studied, still 0%): topic review rows carry no done_n, so a finished
+    // one was taken for an empty deck and a half-done one for untouched. Anki's own minutes on a row are its done part
+    if (t.real_min > 0){ wMin += t.real_min + (t.done ? 0 : t.mins || 0); dMin += t.real_min; continue; }
     if (t.total && t.done_n != null){
       const per = t.count > 0 && t.mins ? t.mins / t.count : ((v.pace && v.pace.review) || 20) / 60;
       const full = per * t.total;
