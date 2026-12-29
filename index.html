@@ -578,7 +578,7 @@ function render(v){
   const x = {pv, pct, doneN, n, all: real.length, left: open.reduce((a, t) => a + (t.mins || 0), 0), over};
 
   const asks = pv || ONLINE ? "" : noteCard(v, "ask");
-  let html = heroCard(v, x) + asks + (pv ? "" : n ? nextCard(v, n) : moreCard(v));
+  let html = heroCard(v, x) + asks + (pv || (v.daylog_form || {}).closed ? "" : n ? nextCard(v, n) : moreCard(v));
   const isRev = t => /^Reviews/.test(t.group || "");
   let g = null, rows = "";
   const lyGroups = [...new Set(v.tasks.filter(t => t.light && !isRev(t)).map(t => t.group))];
@@ -667,6 +667,13 @@ function taskRow(t, i, o){
 }
 function heroCard(v, x){
   if (x.pv) return `<div class="hero"><div class="hl">~${hm(v.total_min)} planned</div><div class="hs">${v.tasks.length} tasks. The real list is made that morning, so it can still change.</div></div>`;
+  const f = v.daylog_form || {};
+  if (f.closed){      // 30 Dec 2026 (Youssef: "why's the website still showing Tuesday?"): say it is closed and when the next list opens
+    const day = String(f.label || "This day").split(" ")[0], next = f.next_label || "The next day";
+    return `<div class="hero rg"><div><div class="hl">${esc(day)} is closed ✓</div>
+      <div class="hs">${v.cap ? `<b>${hm(v.cap.today)}</b> studied. ` : ""}${esc(next)}'s list opens here at <b>4:00 AM</b>, when Anki starts its new day.</div>
+      <div class="hf"><button class="btn" data-go="1">See ${esc(next)}</button><button class="btn ghost" data-night="1">${f.saved ? "Correct the form" : "Fill in your form"}</button></div></div>${ring(x.pct, !x.n)}</div>`;
+  }
   return `<div class="hero rg"><div><div class="hl">${!x.n ? "All done for today 🎉" : x.left >= 1 ? `~${hm(x.left)} left` : "Almost done"}</div>
     <div class="hs"><b>${x.doneN} of ${x.all}</b> tasks done${v.cap ? `, <b>${hm(v.cap.today)}</b> studied` : ""}</div>
     <div class="hf"><button class="btn ghost" data-night="1">Close the day</button>${x.over > 20 && x.n ? `<span class="warn">${hm(x.over)} over your usual day, go in order</span>` : ""}</div></div>${ring(x.pct, !x.n)}</div>`;
@@ -703,6 +710,7 @@ function nightFold(v, inner){
 }
 document.addEventListener("click", e => {
   const s = e.target.closest("#night>summary"); if (s) NIGHT = !s.parentNode.open;
+  if (e.target.closest("[data-go]")){ document.querySelector('.tabs [data-d="1"]').click(); window.scrollTo(0, 0); }
   if (e.target.closest("[data-night]")){ NIGHT = true; const d = $("night"); if (d){ d.open = true; d.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start"}); } }
 });
 // everything that isn't today's work: what the plan learned, hours, reviews, road, decisions
