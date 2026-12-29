@@ -184,6 +184,12 @@ input[type=number],textarea{background:var(--sf2);border:1px solid var(--ln);bor
 .yfull>summary{color:var(--acc);font-weight:600;font-size:14px;padding:6px 0}
 @media (pointer:coarse),(max-width:700px){.tips summary,.v3rest summary,.yl summary,.yfull>summary,.offp>summary,.ndone summary,.msg summary{min-height:44px;align-items:center} .tips summary,.v3rest summary,.yfull>summary,.offp>summary,.ndone summary{display:flex} .msg .more{padding:10px 0} .who button{min-height:40px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.wgrid button{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;padding:10px 12px;min-height:56px;border-radius:12px;border:1px solid var(--ln);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.wgrid button b{font-size:14px}.wgrid button span{font-size:12px;opacity:.75}
+.wgrid button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.where.ask{outline:2px solid var(--acc);outline-offset:6px;border-radius:8px}
+@media (max-width:620px){.wgrid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body data-theme="Youssef">
@@ -535,7 +541,7 @@ function render(v){
   clear();
   const pv = !!v.preview;
   $("banner").textContent = D === "w" ? "This week" : D === "x" ? "Progress" : v.weekday;
-  $("college").textContent = D === "w" || D === "x" ? (P === "Pookie" ? "🌸 Pookie" : "Youssef") + " · " + v.weekday : v.college ? "College " + v.college : "";
+  $("college").textContent = D === "w" || D === "x" ? (P === "Pookie" ? "🌸 Pookie" : "Youssef") + " · " + v.weekday : v.place === "home" ? "Staying at home today" : v.place === "until2" ? "College until 2 today" : v.college ? "College " + v.college : "";
   if (v.progress) $("exam").textContent = `${v.progress.days_left} days to exam`;
   // 21 Dec 2026 (Youssef: college must never slip past its end day silently): the planner's loudest warning, on top
   const cfit = ((v.progress || {}).flags || []).find(f => /^COLLEGE DOESN'T FIT/.test(f));
@@ -1298,7 +1304,7 @@ function daylogCard(v){
             yrows: (f.yesterday_tasks || []).map(t => { const o = was && was.rows.find(r => r.id === t.id);
               return !o ? {...t} : !t.real ? {...t, min: o.min, units: o.units} : o.typed_edit ? {...t, typed_min: o.typed_min, typed_edit: true} : {...t}; }),
             xr: [], xdel: new Set(), uwans: null};
-    if (was) Object.assign(FORM, {type: was.type, load: was.load, off: was.off, xr: was.xr, xdel: was.xdel, uwans: was.uwans, extra2: was.extra, note2: was.note, kinds: was.kinds, ahead: was.ahead});
+    if (was) Object.assign(FORM, {type: was.type, load: was.load, off: was.off, xr: was.xr, xdel: was.xdel, uwans: was.uwans, extra2: was.extra, note2: was.note, kinds: was.kinds, ahead: was.ahead, where: was.where});
   }
   // 18 Dec 2026: Anki rows follow Anki's real numbers as you study; what you typed in the other rows stays
   // 21 Dec 2026: on a review deck's row, minutes typed here (not saved yet) stay while Anki's numbers refresh
@@ -1336,6 +1342,7 @@ function daylogCard(v){
     ${extraPart(f)}
     ${(!forYest || f.yesterday_missing) && (f.offplan || []).some(o => o.day > FORM.day) ? offplanFold(f) : ""}
     <div class="frow"><span>Other minutes<br><span class="min">only what is in no line above</span></span><input type="number" min="0" max="900" inputmode="numeric" id="dlextra" value="${forYest ? (FORM.extra2 ?? y.extra_min ?? 0) : FORM.extra || 0}"></div>
+    ${wherePart(f)}
     ${weekendPart(f)}
     <textarea class="fnote" id="dlnote" maxlength="2000" placeholder="${ONLINE ? "Note for your mentor (optional, locked: only the PC reads it)" : "Note for your mentor (optional, stays on this PC)"}">${esc(forYest ? (FORM.note2 ?? y.note ?? "") : FORM.note || "")}</textarea>
     <button class="btn wide" id="dlsave">${ONLINE ? (sentAt && !forYest ? "Send again" : "Send to the PC") : forYest || f.closed ? "Save" : "Save and close " + esc(f.label.split(" ")[0])}</button></div>`;
@@ -1350,6 +1357,15 @@ function weekendPart(f){
   return `<div class="xtra" id="dlweekend"><b>${w.length > 1 ? "Friday and Saturday" : WD[new Date(w[0].day + "T12:00").getDay()] === "Sat" ? "Saturday" : esc(dshort(w[0].day))}, for both of you</b>
     <div class="dd">Light is half a usual day. Rest moves the work to the next study days.</div>
     ${w.map(x => { const on = (FORM.ahead || {})[x.day] || x.set; return `<div class="dd">${esc(xday(x.day))}${x.set === "course" ? " · Allam course" : ""}</div><div class="seg">${Object.entries(DAYSET).map(([k, t]) => `<button data-ahead="${x.day}" data-set="${k}" class="${on === k || on === "course" && k === "study" ? "on" : ""}">${t}</button>`).join("")}</div>`; }).join("")}</div>`;
+}
+// 29 Dec 2026 (Youssef: "before I close the night, you should ask me where I'm gonna be the day after ... and based on that
+// option, you decide your planning"): never filled in for them, and the save asks for it
+const whereOf = f => { const t = (f.tomorrow || {})[FORM.day]; return t ? {...t, on: (FORM.where || {})[t.day] || t.set} : null; };
+function wherePart(f){
+  const t = whereOf(f); if (!t || !f.kinds) return "";
+  return `<div class="xtra where" id="dlwhere"><b>Where will you be ${FORM.day === f.day ? "tomorrow," : "on"} ${esc(xday(t.day))}?</b>
+    <div class="wgrid">${Object.entries(f.kinds).map(([k, n]) => `<button data-where="${k}" class="${t.on === k ? "on" : ""}" aria-pressed="${t.on === k}"><b>${esc(n)}</b><span>${(t.less || {})[k] ? `${hm(t.less[k])} shorter` : "usual day"}</span></button>`).join("")}</div>
+    <div class="dd">You share one list, so it fits whoever has less time.${!t.on && t.guess === "course" ? " An Allam course is announced for this day." : ""}</div></div>`;
 }
 const xday = k => WD[new Date(k + "T12:00").getDay()] + " " + dshort(k);
 // 25 Dec 2026 (Youssef): the Anki work of the night that no task explains, deck by deck, filled in by itself. UWorld cards
@@ -1448,6 +1464,8 @@ document.addEventListener("click", async e => {
   }
   if (b.dataset.type && b.closest("#dltype")){ FORM.type = b.dataset.type; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); return; }
   if (b.dataset.kind && b.closest("#dlkind")){ (FORM.kinds = FORM.kinds || {})[FORM.day] = b.dataset.kind; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); return; }
+  if (b.dataset.where){ const t = whereOf(CUR.daylog_form); (FORM.where = FORM.where || {})[t.day] = b.dataset.where; $("dlwhere").classList.remove("ask");
+    b.parentNode.querySelectorAll("button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); return; }
   if (b.dataset.ahead){ (FORM.ahead = FORM.ahead || {})[b.dataset.ahead] = b.dataset.set; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); return; }
   if (b.dataset.load && b.closest("#dlload")){ FORM.load = b.dataset.load; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); return; }
   if (b.dataset.day && b.closest("#dlday")){ FORM.day = b.dataset.day; const y = (CUR.day_log || {})[FORM.day]; if (FORM.day !== CUR.daylog_form.day){ FORM.type = (y && y.type) || "normal"; if (FORM.type === "light") FORM.type = "normal"; FORM.load = (y && y.load) || "just_right"; } else { FORM.type = CUR.daylog_form.type; FORM.load = CUR.daylog_form.load || "just_right"; } render(CUR); return; }
@@ -1472,6 +1490,8 @@ document.addEventListener("click", async e => {
     const tasks = {}, xr = FORM.xr.filter(r => r.home === FORM.day);
     const bad = xr.find(r => r.kind === "uw" ? !(r.q >= 1) : !(r.title || "").trim() || !r.min);
     if (bad){ toast(bad.kind === "uw" ? "Not saved yet. Write how many extra UWorld questions you did, or remove that line." : "Not saved yet. Write what the other work was and its minutes, or remove that line.", "bad"); return; }
+    const wh = whereOf(CUR.daylog_form), whAsk = wh && $("dlwhere") && !wh.on && (FORM.day === CUR.daylog_form.day ? !CUR.daylog_form.saved : CUR.daylog_form.yesterday_missing);
+    if (whAsk){ $("dlwhere").classList.add("ask"); $("dlwhere").scrollIntoView({block: "center"}); toast(`Not saved yet. Tap where you'll be ${FORM.day === CUR.daylog_form.day ? "tomorrow" : "on " + xday(wh.day)}, then save.`, "bad"); return; }
     if (FORM.day === CUR.daylog_form.day)
       document.querySelectorAll("#daylog input[data-row]").forEach(inp => { const t = FORM.rows[+inp.dataset.row]; t.min = +inp.value || 0;
         const u = document.querySelector(`#daylog input[data-unit="${inp.dataset.row}"]`); if (u) t.units = u.value === "" ? null : +u.value;
@@ -1491,7 +1511,7 @@ document.addEventListener("click", async e => {
       return {id, how: c.how, min: c.min ?? o.mins ?? 0, q: c.q, left: c.how === "part" ? (c.left ?? Math.round((o.mins || 60) / 2)) : undefined}; }) : [];
     const asked = ((CUR.daylog_form.weekend || {})[FORM.day] || []).map(x => x.day);
     const body = {p: P, day: FORM.day, kind: dayKind(CUR.daylog_form), weekend: Object.fromEntries(Object.entries(FORM.ahead || {}).filter(([k]) => asked.includes(k))),
-      type: FORM.type || "normal", load: FORM.load || "just_right", tasks, extra_min: +($("dlextra").value) || 0, note: $("dlnote").value, offplan,
+      where: wh && wh.on ? {day: wh.day, kind: wh.on} : undefined, type: FORM.type || "normal", load: FORM.load || "just_right", tasks, extra_min: +($("dlextra").value) || 0, note: $("dlnote").value, offplan,
       xrows: xr.map(r => ({k: r.k, kind: r.kind, src: r.src, q: r.q, min: r.min, title: r.title, day: r.day})),
       uw_answer: FORM.uwans && CUR.daylog_form.uwq && CUR.daylog_form.uwq.ask ? {at: CUR.daylog_form.uwq.ask.at, answer: FORM.uwans} : undefined};
     if (ONLINE){   // 18 Dec 2026: lock it with the PC's key, then send it the same way as ticks
@@ -1512,7 +1532,7 @@ document.addEventListener("click", async e => {
     }
     b.textContent = "Saving and re-planning…";
     try { const j = await post("/api/daylog", body); FORM.extra = body.extra_min; FORM.note = body.note;
-      const extra = [j.caught_up && j.caught_up.length ? `Also closed ${j.caught_up.map(dshort).join(", ")} (no form came).` : "",
+      const extra = [j.tomorrow ? j.tomorrow + "." : "", j.caught_up && j.caught_up.length ? `Also closed ${j.caught_up.map(dshort).join(", ")} (no form came).` : "",
                      j.done_early && j.done_early.length ? `Off the list: ${j.done_early.length} moved onto ${dshort(FORM.day)}.` : "",
                      j.not_changed && j.not_changed.length ? `Not changed: ${j.not_changed.join("; ")}.` : "",
                      j.days_set && j.days_set.length ? `${j.days_set.join(", ")}. ${j.no_fit ? "College no longer fits before revision starts with these days: set one back to Study." : `College ends ${dshort(j.college_end)}.`}` : "",
